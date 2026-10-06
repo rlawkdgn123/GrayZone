@@ -540380,7 +540380,7 @@ MonoBehaviour:
   m_targetLayers:
     serializedVersion: 2
     m_Bits: 512
-  m_moveSpeedMultiplier: 0.1
+  m_moveSpeedMultiplier: 0.7
   m_forceWalk: 0
   m_durabilityCostPerTarget: 1
   m_entrySlowMultiplier: 1
@@ -1024573,7 +1024573,7 @@ MonoBehaviour:
   m_targetLayers:
     serializedVersion: 2
     m_Bits: 512
-  m_moveSpeedMultiplier: 0.1
+  m_moveSpeedMultiplier: 0.7
   m_forceWalk: 0
   m_durabilityCostPerTarget: 1
   m_entrySlowMultiplier: 1
@@ -1092365,7 +1092365,7 @@ MonoBehaviour:
   m_targetLayers:
     serializedVersion: 2
     m_Bits: 512
-  m_moveSpeedMultiplier: 0.1
+  m_moveSpeedMultiplier: 0.7
   m_forceWalk: 0
   m_durabilityCostPerTarget: 1
   m_entrySlowMultiplier: 1
@@ -1335910,7 +1335910,7 @@ MonoBehaviour:
   m_targetLayers:
     serializedVersion: 2
     m_Bits: 512
-  m_moveSpeedMultiplier: 0.1
+  m_moveSpeedMultiplier: 0.7
   m_forceWalk: 0
   m_durabilityCostPerTarget: 1
   m_entrySlowMultiplier: 1
@@ -1378760,7 +1378760,7 @@ MonoBehaviour:
   m_targetLayers:
     serializedVersion: 2
     m_Bits: 512
-  m_moveSpeedMultiplier: 0.1
+  m_moveSpeedMultiplier: 0.7
   m_forceWalk: 0
   m_durabilityCostPerTarget: 1
   m_entrySlowMultiplier: 1
