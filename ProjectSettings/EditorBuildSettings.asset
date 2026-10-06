@@ -6,14 +6,14 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/0.Scenes/JangHu/Before 1.0/TitleScene.unity
-    guid: e123d7df24397e34fbe67a0cfb1acedd
+    path: Assets/0.Scenes/Final/TitleScene.unity
+    guid: 27874e0f6a95458428acd9196bd09756
   - enabled: 1
-    path: Assets/0.Scenes/JungHyeon/Scenes/ShelterScene_Jung.unity
-    guid: 7fa2cd76fc4c8a346b9d819af951fbc8
+    path: Assets/0.Scenes/Final/ShelterScene_Jung.unity
+    guid: ada23ba2ca210c048a1bf01f690ede02
   - enabled: 1
-    path: Assets/0.Scenes/JangHu/Before 1.0/Shelter_Defense.unity
-    guid: 6ff0016441c597a45a71dbcf10f47004
+    path: Assets/0.Scenes/Final/Shelter_Defense_Integrated.unity
+    guid: 36f21db901d50b2439b3d881c7476699
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: 14deb1616566f0b428187a79baf051d4, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 1321a8de26509e24eb3d26cfc7e4e556, type: 3}

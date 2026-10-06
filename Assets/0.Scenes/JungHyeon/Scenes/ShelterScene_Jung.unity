@@ -626103,7 +626103,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8bdd000dda94f040974ae344fa9a2c2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScrambleFacility
-  m_battleSceneName: Shelter_Defense
+  m_battleSceneName: Shelter_Defense_Integrated
   m_shelterSceneDataManager: {fileID: 1713639377}
   m_upgradeResourceId: upgrade_material
   m_trapUpgradeCost: 1
