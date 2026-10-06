@@ -2243,6 +2243,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -24118,6 +24122,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1804613225528513659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     - target: {fileID: 2044971442358654659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
       propertyPath: m_Name
       value: Spike_Trap (2)
@@ -25529,6 +25537,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -32758,7 +32770,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 59d70de31baf290439dfc8f680e78062, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -32799,7 +32811,7 @@ Transform:
   m_GameObject: {fileID: 148620484}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 0.24509998, z: -0, w: 0.96949786}
-  m_LocalPosition: {x: 0, y: 0, z: 3}
+  m_LocalPosition: {x: 0.94414276, y: -1.449997, z: -1.0389947}
   m_LocalScale: {x: 3, y: 0.05, z: 3}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -36425,6 +36437,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -58579,7 +58595,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -74547,6 +74563,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -82470,6 +82490,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -86274,6 +86298,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -90533,6 +90561,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -102942,6 +102974,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -110624,6 +110660,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -123142,6 +123182,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -128125,6 +128169,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1804613225528513659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     - target: {fileID: 2044971442358654659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
       propertyPath: m_Name
       value: Spike_Trap
@@ -128803,6 +128851,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -173623,7 +173675,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -175507,6 +175559,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -188376,6 +188432,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -218672,6 +218732,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -235504,6 +235568,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -238669,7 +238737,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -314880,6 +314948,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -329312,7 +329384,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -354032,6 +354104,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1804613225528513659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     - target: {fileID: 2044971442358654659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
       propertyPath: m_Name
       value: Spike_Trap (4)
@@ -360792,6 +360868,10 @@ PrefabInstance:
     - target: {fileID: 2999538518642350859, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -389310,6 +389390,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4295089987986862829, guid: a870b631d212cc04ba3903ec56e7738c, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -393195,7 +393279,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -436640,6 +436724,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1804613225528513659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     - target: {fileID: 2044971442358654659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
       propertyPath: m_Name
       value: Spike_Trap (3)
@@ -455991,7 +456079,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1999985428}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: -1.739166}
   m_LocalScale: {x: 0.01, y: 0.01, z: 0.01}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -456000,7 +456088,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 3.7}
+  m_AnchoredPosition: {x: -2.5100212, y: 3.699997}
   m_SizeDelta: {x: 300, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1999985430
@@ -475564,6 +475652,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1804613225528513659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
+      propertyPath: m_buildHoldDuration
+      value: 0.3
+      objectReference: {fileID: 0}
     - target: {fileID: 2044971442358654659, guid: 9c8ae8551bc555b4ab2da08ac712aa50, type: 3}
       propertyPath: m_Name
       value: Spike_Trap (1)
@@ -492126,7 +492218,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -510686,7 +510778,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -540257,7 +540349,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "\uC124\uCE58"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -548973,7 +549065,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -590020,7 +590112,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -670851,7 +670943,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -674743,7 +674835,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -895092,7 +895184,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -951023,7 +951115,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1023210,7 +1023302,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1024450,7 +1024542,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "\uC124\uCE58"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1035851,7 +1035943,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1092242,7 +1092334,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "\uC124\uCE58"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1105095,7 +1105187,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1223046,7 +1223138,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1259397,7 +1259489,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1335787,7 +1335879,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "\uC124\uCE58"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1372814,7 +1372906,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "?\u317C\uD282"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
@@ -1378637,7 +1378729,7 @@ MonoBehaviour:
   m_buildCostResourceId: trap_material
   m_buildCostAmount: 0
   m_buildPrompt: "\uC124\uCE58"
-  m_buildHoldDuration: 0.5
+  m_buildHoldDuration: 0.3
   m_displayName: 
   m_description: 
   m_blueprintMaterial: {fileID: 2100000, guid: cf43b62aa6a65f148a402c99cb003910, type: 2}
