@@ -1055,6 +1055,26 @@ public sealed class TutorialEvents : MonoBehaviour
     [TutorialEvent("적 생성")]
     public void SpawnEnemies(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
     {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, false, false);
+    }
+
+    /// <summary>같은 배치의 적들에게 서로 다른 최초 Idle을 순서대로 배정해 생성합니다.</summary>
+    [TutorialEvent("적 생성 (최초 Idle 분산)")]
+    public void SpawnEnemiesWithDistinctInitialIdle(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
+    {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, true, false);
+    }
+
+    /// <summary>세 적을 플레이어 방향으로 꼭짓점이 향하는 삼각 대형에 배치하고 서로 다른 최초 Idle을 적용합니다.</summary>
+    [TutorialEvent("적 생성 (삼각 대형 + 최초 Idle 분산)")]
+    public void SpawnEnemiesInTriangleWithDistinctInitialIdle(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
+    {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, true, true);
+    }
+
+    /// <summary>튜토리얼 적 생성의 공통 구현입니다.</summary>
+    private void SpawnEnemiesInternal(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius, bool distributeInitialIdle, bool useTriangleFormation)
+    {
         if (prefab == null)
         {
             Debug.LogWarning("적 생성 이벤트에 적 프리팹이 비어 있습니다.", this);
@@ -1062,10 +1082,33 @@ public sealed class TutorialEvents : MonoBehaviour
         }
 
         SquadMemberController player = SquadManager.Instance != null ? SquadManager.Instance.PlayerSquadMember : null;
+        Vector3 formationForward = player != null ? player.transform.position - position : Vector3.forward;
+        formationForward.y = 0.0f;
+        formationForward = formationForward.sqrMagnitude > 0.0001f ? formationForward.normalized : Vector3.forward;
+        Vector3 formationRight = Vector3.Cross(Vector3.up, formationForward).normalized;
+
         for (int i = 0; i < count; i++)
         {
-            Vector2 offset = spreadRadius > 0.0f ? UnityEngine.Random.insideUnitCircle * spreadRadius : Vector2.zero;
-            Vector3 spawnPosition = position + new Vector3(offset.x, 0.0f, offset.y);
+            Vector3 spawnOffset;
+            if (useTriangleFormation && count == 3 && spreadRadius > 0.0f)
+            {
+                // 중심에서 같은 거리인 정삼각형입니다. 0번 꼭짓점이 플레이어 쪽을 향합니다.
+                spawnOffset = i switch
+                {
+                    0 => formationForward * spreadRadius,
+                    1 => (-0.5f * formationForward - 0.8660254f * formationRight) * spreadRadius,
+                    _ => (-0.5f * formationForward + 0.8660254f * formationRight) * spreadRadius,
+                };
+            }
+            else
+            {
+                Vector2 randomOffset = spreadRadius > 0.0f
+                    ? UnityEngine.Random.insideUnitCircle * spreadRadius
+                    : Vector2.zero;
+                spawnOffset = new Vector3(randomOffset.x, 0.0f, randomOffset.y);
+            }
+
+            Vector3 spawnPosition = position + spawnOffset;
             if (NavMesh.SamplePosition(spawnPosition, out NavMeshHit hit, m_spawnSampleRadius, NavMesh.AllAreas))
             {
                 spawnPosition = hit.position;
@@ -1083,6 +1126,11 @@ public sealed class TutorialEvents : MonoBehaviour
             }
 
             EnemyController enemy = Instantiate(prefab, spawnPosition, rotation);
+            if (distributeInitialIdle)
+            {
+                enemy.SetInitialIdleVariant(i);
+            }
+
             SetTargetMode(enemy, targetMode, killRule, returnRadius);
             m_spawnedEnemies.Add(enemy);
         }
