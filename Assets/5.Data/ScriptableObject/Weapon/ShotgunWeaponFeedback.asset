@@ -46,8 +46,8 @@ MonoBehaviour:
     Path: event:/Weapon/Shotgun/Pump
   m_muzzleEffectPrefab: {fileID: 6724971032020575412, guid: b3b414b7851452e4ab06717f5d8bf3d6, type: 3}
   m_muzzleEffectLifetime: 2
-  m_tracerEffectPrefab: {fileID: 0}
-  m_tracerEffectLifetime: 0.15
+  m_tracerEffectPrefab: {fileID: 946230873439750309, guid: e5dcc50474364d03a2951f1fae922e61, type: 3}
+  m_tracerEffectLifetime: 0.5
   m_impactEffectPrefab: {fileID: 6724971032020575412, guid: 5ac41cfd35e51d04a964af243e01a996, type: 3}
   m_impactEffectLifetime: 1
   m_shellPrefab: {fileID: 0}

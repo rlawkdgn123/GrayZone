@@ -69,7 +69,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   m_burningEffect: {fileID: 11400000, guid: 429e4488a94e6334793b260aecf3bec0, type: 2}
   m_drawDebugRange: 1
-  m_visualEffectPrefab: {fileID: 3584185935344290311, guid: 40475d31f0cd34046a3d4efaacaa06c0, type: 3}
-  m_visualEffectRotation: {x: 0, y: 0, z: 0}
+  m_visualEffectPrefab: {fileID: 6555417751319509762, guid: 01b52cb24590a5e4495683b21618dc21, type: 3}
+  m_visualEffectRotation: {x: 0, y: 180, z: 0}
   m_impactEffectPrefab: {fileID: 5498666834010301817, guid: 9102639f55722954d8ff42a5ccad59e1, type: 3}
   m_impactTravelSpeed: 85

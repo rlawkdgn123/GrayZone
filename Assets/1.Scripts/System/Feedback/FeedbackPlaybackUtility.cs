@@ -145,6 +145,13 @@ internal static class FeedbackPlaybackUtility
             return;
         }
 
+        ProjectileTrailVisual projectileTrail = instance.GetComponentInChildren<ProjectileTrailVisual>(true);
+        if (projectileTrail != null)
+        {
+            projectileTrail.Configure(start, end);
+            return;
+        }
+
         BulletTrailVisual animatedTrail = instance.GetComponentInChildren<BulletTrailVisual>(true);
         if (animatedTrail != null)
         {
