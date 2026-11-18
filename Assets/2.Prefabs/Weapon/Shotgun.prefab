@@ -5919,9 +5919,11 @@ MonoBehaviour:
   m_infiniteAmmo: 1
   m_shootDelay: 0.5
   m_fireMode: 1
-  m_reloadTime: 1.5
+  m_reloadTime: 2.2333333
   m_reloadMode: 1
   m_fireCancelsIndividualReload: 1
+  m_useIndividualReloadAnimationEvents: 1
+  m_individualReloadRoundsPerCycle: 4
   m_allowFullMagReload: 0
   m_firePos: {fileID: 1796962771349208849}
   m_shellPos: {fileID: 3569076800804841391}
@@ -11381,6 +11383,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5385906309515384578, guid: f83eb7bcfdce4d84b8ee95a4ea83b3bb, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value:
+      objectReference: {fileID: 2100000, guid: 22820e6a97d890b4689406272f090790, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

@@ -15,8 +15,8 @@ MonoBehaviour:
   m_surfaceId: Wood
   m_materialTypes:
   - 40
-  m_impactEffectPrefab: {fileID: 6724971032020575412, guid: b9804e7792cd96640b0e2de13cccf22b, type: 3}
-  m_impactEffectLifetime: 1
+  m_impactEffectPrefab: {fileID: 9100000000000000031, guid: 720fdd183056cbd4481fe04b30ba5ec7, type: 3}
+  m_impactEffectLifetime: 5
   m_impactSounds: []
-  m_decalPrefab: {fileID: 0}
+  m_decalPrefab: {fileID: 6759681332481089502, guid: 077a9c484aa46ef47a9d81fc72283d88, type: 3}
   m_decalLifetime: 20

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// 히트스캔의 확정된 총구-탄착 구간 위로 짧은 발광 선분을 이동시키고 페이드합니다.
+/// 히트스캔의 확정된 총구-탄착 구간 위로 짧은 탄환 잔상을 이동시킵니다.
 /// </summary>
 /// <remarks>
 /// 피해 판정과 무관한 연출 전용 컴포넌트입니다. 수명과 재사용은
@@ -13,23 +13,23 @@ public sealed class BulletTrailVisual : MonoBehaviour
 
     [Tooltip("트레이서 선분이 이동하는 시각 속도(m/s)입니다.")]
     [Min(1.0f)]
-    [SerializeField] private float m_speed = 900.0f;
+    [SerializeField] private float m_speed = 1800.0f;
 
     [Tooltip("한 번에 화면에 보이는 선분의 최대 길이(m)입니다.")]
     [Min(0.05f)]
-    [SerializeField] private float m_segmentLength = 3.5f;
+    [SerializeField] private float m_segmentLength = 1.0f;
 
     [Tooltip("아주 가까운 탄착에서도 트레이서가 한 프레임에 사라지지 않게 보장하는 이동 시간입니다.")]
     [Min(0.0f)]
-    [SerializeField] private float m_minTravelDuration = 0.018f;
+    [SerializeField] private float m_minTravelDuration = 0.016f;
 
     [Tooltip("장거리 사격에서 트레이서가 지나치게 늦게 도착하지 않게 제한하는 이동 시간입니다.")]
     [Min(0.0f)]
-    [SerializeField] private float m_maxTravelDuration = 0.08f;
+    [SerializeField] private float m_maxTravelDuration = 0.033f;
 
-    [Tooltip("탄착점에 도달한 뒤 선분이 사라지는 시간입니다.")]
-    [Min(0.0f)]
-    [SerializeField] private float m_fadeDuration = 0.055f;
+    [Tooltip("전체 이동 중 페이드를 시작할 정규화 시점입니다. 0이면 처음부터, 0.6이면 마지막 40% 구간에서 사라집니다.")]
+    [Range(0.0f, 0.95f)]
+    [SerializeField] private float m_fadeStartNormalized;
 
     private Color[] m_baseStartColors;
     private Color[] m_baseEndColors;
@@ -81,7 +81,7 @@ public sealed class BulletTrailVisual : MonoBehaviour
             Mathf.Max(m_minTravelDuration, m_maxTravelDuration));
         m_configured = true;
 
-        float initialHead = Mathf.Min(m_distance, Mathf.Max(0.15f, m_segmentLength * 0.12f));
+        float initialHead = Mathf.Min(m_distance, Mathf.Max(0.2f, m_segmentLength * 0.35f));
         RenderSegment(initialHead, 1.0f);
     }
 
@@ -93,24 +93,22 @@ public sealed class BulletTrailVisual : MonoBehaviour
         }
 
         m_elapsed += Time.deltaTime;
-        if (m_elapsed <= m_travelDuration)
+        if (m_elapsed >= m_travelDuration)
         {
-            float travel01 = m_travelDuration > 0.0f
-                ? Mathf.Clamp01(m_elapsed / m_travelDuration)
-                : 1.0f;
-            RenderSegment(m_distance * travel01, 1.0f);
+            m_configured = false;
+            SetAlpha(0.0f);
             return;
         }
 
-        float fade01 = m_fadeDuration > 0.0f
-            ? Mathf.Clamp01((m_elapsed - m_travelDuration) / m_fadeDuration)
+        float travel01 = m_travelDuration > 0.0f
+            ? Mathf.Clamp01(m_elapsed / m_travelDuration)
             : 1.0f;
-        RenderSegment(m_distance, 1.0f - fade01);
-
-        if (fade01 >= 1.0f)
-        {
-            m_configured = false;
-        }
+        float fade01 = Mathf.InverseLerp(
+            Mathf.Clamp(m_fadeStartNormalized, 0.0f, 0.95f),
+            1.0f,
+            travel01);
+        float alpha = 1.0f - Mathf.SmoothStep(0.0f, 1.0f, fade01);
+        RenderSegment(m_distance * travel01, alpha);
     }
 
     private void InitializeRenderers()

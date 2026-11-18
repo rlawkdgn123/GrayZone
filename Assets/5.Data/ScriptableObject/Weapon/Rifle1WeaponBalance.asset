@@ -24,24 +24,24 @@ MonoBehaviour:
   Gun_m_headshotDamageMultiplier: 2
   Gun_m_hitscanRange: 100
   Gun_m_knockbackImpulse: 0
-  Gun_m_hipfireStandingMinSpread: 1
-  Gun_m_hipfireStandingMaxSpread: 3
-  Gun_m_hipfireCrouchMinSpread: 0.8
-  Gun_m_hipfireCrouchMaxSpread: 2.4
+  Gun_m_hipfireStandingMinSpread: 0.9
+  Gun_m_hipfireStandingMaxSpread: 2.7
+  Gun_m_hipfireCrouchMinSpread: 0.7
+  Gun_m_hipfireCrouchMaxSpread: 2.2
   Gun_m_hipfireAirborneMinSpread: 3
   Gun_m_hipfireAirborneMaxSpread: 5
   Gun_m_hipfireMinSpreadShotCount: 0
-  Gun_m_hipfireSpreadIncreasePerShot: 0.25
+  Gun_m_hipfireSpreadIncreasePerShot: 0.225
   Gun_m_hipfireSpreadRecoveryPerSecond: 8
   Gun_m_hipfireSpreadRecoveryDelay: 0.15
   Gun_m_adsStandingMinSpread: 0
-  Gun_m_adsStandingMaxSpread: 1
+  Gun_m_adsStandingMaxSpread: 0.9
   Gun_m_adsCrouchMinSpread: 0
-  Gun_m_adsCrouchMaxSpread: 0.8
+  Gun_m_adsCrouchMaxSpread: 0.7
   Gun_m_adsAirborneMinSpread: 2
   Gun_m_adsAirborneMaxSpread: 3
   Gun_m_adsMinSpreadShotCount: 0
-  Gun_m_adsSpreadIncreasePerShot: 0.125
+  Gun_m_adsSpreadIncreasePerShot: 0.11
   Gun_m_adsSpreadRecoveryPerSecond: 8
   Gun_m_adsSpreadRecoveryDelay: 0.15
   Gun_m_spreadDistribution: 1

@@ -15,8 +15,8 @@ MonoBehaviour:
   m_surfaceId: Dirt
   m_materialTypes:
   - 50
-  m_impactEffectPrefab: {fileID: 6724971032020575412, guid: bbdfcedae4861e940990f18548f82929, type: 3}
-  m_impactEffectLifetime: 1
+  m_impactEffectPrefab: {fileID: 9100000000000000041, guid: 2b35d3c1e15f43d42a68543bf2c1c105, type: 3}
+  m_impactEffectLifetime: 5
   m_impactSounds: []
-  m_decalPrefab: {fileID: 0}
+  m_decalPrefab: {fileID: 6046397433407896692, guid: b8802b70d16d4354ea7ddf8e26b64669, type: 3}
   m_decalLifetime: 20

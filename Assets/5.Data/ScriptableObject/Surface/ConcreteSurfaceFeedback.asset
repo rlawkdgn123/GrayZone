@@ -16,8 +16,8 @@ MonoBehaviour:
   m_materialTypes:
   - 10
   - 90
-  m_impactEffectPrefab: {fileID: 6724971032020575412, guid: 38878d2a9a1c7da48957fa5c183583b0, type: 3}
-  m_impactEffectLifetime: 1
+  m_impactEffectPrefab: {fileID: 9100000000000000011, guid: 34cb825415d1cc54f8cf474c0b27a58d, type: 3}
+  m_impactEffectLifetime: 5
   m_impactSounds: []
-  m_decalPrefab: {fileID: 0}
+  m_decalPrefab: {fileID: 3304277540731227307, guid: 30f47b219517b5242ba66be3ae6285dd, type: 3}
   m_decalLifetime: 20

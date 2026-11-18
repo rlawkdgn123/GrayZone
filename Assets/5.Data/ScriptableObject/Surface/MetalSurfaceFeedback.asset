@@ -18,8 +18,8 @@ MonoBehaviour:
   - 60
   - 70
   - 80
-  m_impactEffectPrefab: {fileID: 6724971032020575412, guid: 88c1dc83d54ff45438bd81463c271154, type: 3}
-  m_impactEffectLifetime: 1
+  m_impactEffectPrefab: {fileID: 9100000000000000021, guid: d8c69c8b88a5c00479a2001a0ed1f433, type: 3}
+  m_impactEffectLifetime: 5
   m_impactSoundEvent:
     Guid:
       Data1: 573364911
@@ -28,5 +28,5 @@ MonoBehaviour:
       Data4: 940126988
     Path: event:/World/Weapon/Impact/Metal
   m_impactSounds: []
-  m_decalPrefab: {fileID: 0}
+  m_decalPrefab: {fileID: 3999907528169576385, guid: eefeb2f8f4906c448b4dce7689522593, type: 3}
   m_decalLifetime: 20

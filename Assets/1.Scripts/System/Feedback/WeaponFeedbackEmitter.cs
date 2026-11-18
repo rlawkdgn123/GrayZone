@@ -223,14 +223,19 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
     /// <param name="tracerStart">트레이서 시작 지점입니다.</param>
     /// <param name="tracerEnd">트레이서 끝 지점입니다.</param>
     /// <param name="playTracer">일반탄 트레이서를 출력할지 여부입니다.</param>
+    /// <param name="playSound">이 이미터에 지정된 기본 발사음을 출력할지 여부입니다. 특수탄이 전용 발사음을 소유할 때 끕니다.</param>
     public void PlayShot(
         Transform muzzleSocket,
         Transform shellSocket,
         Vector3 tracerStart,
         Vector3 tracerEnd,
-        bool playTracer = true)
+        bool playTracer = true,
+        bool playSound = true)
     {
-        PlayLocal(m_shotEvent, m_shotSounds, ref m_lastShotIndex);
+        if (playSound)
+        {
+            PlayLocal(m_shotEvent, m_shotSounds, ref m_lastShotIndex);
+        }
 
         Vector3 tracerDelta = tracerEnd - tracerStart;
         bool hasShotDirection = tracerDelta.sqrMagnitude > 0.0001f;
