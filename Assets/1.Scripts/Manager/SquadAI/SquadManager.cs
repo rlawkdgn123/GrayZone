@@ -15,7 +15,7 @@ using VInspector;
 /// 지정된 입력 키를 통해 조작 중인 스쿼드 멤버를 전환하고,
 /// PlayerSquadMember의 카메라 타겟을 follow/aim 카메라에 반영합니다.
 /// </remarks>
-public class SquadManager : MonoBehaviour
+public class SquadManager : MonoBehaviour, ISceneLoadingBarrier
 {
     private static SquadManager s_instance;
 
@@ -212,6 +212,9 @@ public class SquadManager : MonoBehaviour
     private int m_resolvedIntelObstacleMask;
 
     private bool m_hasInitialized;
+
+    /// <summary>스쿼드 카메라·입력·AI 상태의 시작 동기화가 끝났는지 여부입니다.</summary>
+    public bool IsSceneLoadingComplete => !isActiveAndEnabled || m_hasInitialized;
     private bool m_squadEliminationNotified;
     private readonly List<SquadMemberController> m_subscribedMemberDeathEvents = new List<SquadMemberController>();
 

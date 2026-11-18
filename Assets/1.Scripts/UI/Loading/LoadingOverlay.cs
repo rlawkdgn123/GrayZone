@@ -61,6 +61,9 @@ public sealed class LoadingOverlay : MonoBehaviour
     [Tooltip("화면이 너무 짧게 깜빡이지 않도록 유지할 최소 시간입니다.")]
     [SerializeField, Min(0f)] private float m_minimumVisibleDuration = 0.5f;
 
+    [Tooltip("씬 초기화 완료 뒤 첫 렌더 비용을 로딩 화면으로 가릴 프레임 수입니다.")]
+    [SerializeField, Min(0)] private int m_postActivationFrameCount = 2;
+
     [Header("Overlay Fade")]
     [SerializeField, Min(0f)] private float m_fadeInDuration = 0.2f;
     [SerializeField, Min(0f)] private float m_fadeOutDuration = 0.35f;
@@ -258,8 +261,9 @@ public sealed class LoadingOverlay : MonoBehaviour
             yield return null;
         }
 
-        // 새 씬의 Awake/Start가 끝난 다음 입력과 시간을 돌려줍니다.
-        yield return null;
+        Scene targetScene = SceneManager.GetSceneByName(sceneName);
+        yield return SceneLoadingReadiness.WaitForScene(targetScene, m_postActivationFrameCount);
+
         Hide();
         while (m_isVisible)
         {

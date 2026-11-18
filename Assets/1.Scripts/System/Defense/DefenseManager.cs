@@ -333,10 +333,6 @@ public sealed class DefenseManager : CombatSceneManager
     /// <remarks>정리 완료가 디버그 경로로 중복 호출되어도 같은 웨이브 보상을 두 번 주지 않기 위해 씁니다.</remarks>
     private int m_lastRewardedWave;
 
-    /// <summary>이번 판에 튜토리얼 완료 보상을 이미 지급했는지 여부입니다.</summary>
-    private bool m_tutorialRewardGranted;
-
-
     /// <summary>Defense 게임이 시작되었는지 여부입니다.</summary>
     public bool IsGameStarted => m_isGameStarted;
 
@@ -357,6 +353,9 @@ public sealed class DefenseManager : CombatSceneManager
 
     /// <summary>이번 방어전 구성입니다. 입장 데이터에서 가져오며, 방어전을 시작할 때마다 다시 읽습니다.</summary>
     private DefenseStageSO m_activeStage;
+
+    /// <summary>현재 스포너 풀에 이미 적용해 둔 방어전 구성입니다.</summary>
+    private DefenseStageSO m_preparedStage;
 
     /// <summary>현재 라운드에 남은 시간(초)입니다. 플레이 구간이 아니면 0입니다.</summary>
     public float RoundTimer => IsPlaying ? m_roundTimer : 0.0f;
@@ -457,6 +456,10 @@ public sealed class DefenseManager : CombatSceneManager
         if (ResolveActiveStage() != null)
         {
             ResolveDefenseSceneDataManager()?.ConfigureWaves(TotalWaveCount);
+
+            // 첫 전투를 시작한 뒤 풀을 만들면 별도 지연이 생기므로 씬 로딩 중 미리 준비합니다.
+            // EnemySpawnPoint의 로딩 게이트가 프리웜 완료까지 로딩 화면을 유지합니다.
+            PrepareStageSpawners();
         }
         else
         {
@@ -1156,22 +1159,6 @@ public sealed class DefenseManager : CombatSceneManager
         GrantTrapMaterial(amount, $"{m_currentWave}웨이브 클리어 보상");
     }
 
-    /// <summary>
-    /// 튜토리얼을 마쳤을 때 1웨이브 클리어 보상과 같은 양의 함정 재료를 지급합니다. 한 판에 한 번만 지급합니다.
-    /// </summary>
-    /// <remarks>튜토리얼에서 함정을 설치하느라 쓴 재료를 첫 웨이브 전에 채워 주기 위한 것입니다.</remarks>
-    public void GrantTutorialCompleteReward()
-    {
-        if (m_tutorialRewardGranted)
-        {
-            return;
-        }
-
-        m_tutorialRewardGranted = true;
-        int amount = m_activeStage != null ? m_activeStage.GetWaveClearTrapMaterialReward(0) : 0;
-        GrantTrapMaterial(amount, "튜토리얼 완료 보상");
-    }
-
     /// <summary>보관소에 함정 재료를 더합니다. 0 이하면 아무것도 하지 않습니다.</summary>
     private void GrantTrapMaterial(int amount, string label)
     {
@@ -1285,7 +1272,7 @@ public sealed class DefenseManager : CombatSceneManager
     /// </remarks>
     private void PrepareStageSpawners()
     {
-        if (m_activeStage == null || m_spawnPoints == null)
+        if (m_activeStage == null || m_spawnPoints == null || m_preparedStage == m_activeStage)
         {
             return;
         }
@@ -1333,6 +1320,8 @@ public sealed class DefenseManager : CombatSceneManager
         {
             Debug.LogWarning($"[DefenseManager] {problems[i]}", this);
         }
+
+        m_preparedStage = m_activeStage;
     }
 
     /// <summary>방어전 스포너마다 이번 웨이브에 자기 공격로가 실행할 웨이브 SO를 넘겨 전투를 시작시킵니다.</summary>

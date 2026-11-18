@@ -14,7 +14,7 @@ using UnityEngine.Rendering;
 /// </remarks>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Camera))]
-public sealed class EnvironmentOcclusionCutout : MonoBehaviour
+public sealed class EnvironmentOcclusionCutout : MonoBehaviour, ISceneLoadingBarrier
 {
     /// <summary>잘라 낼 렌더러에 켜는 렌더링 레이어 비트입니다. 셰이더의 GZ_OCCLUSION_RENDERING_LAYER_BIT와 같아야 합니다.</summary>
     public const int RenderingLayerBit = 30;
@@ -160,6 +160,11 @@ public sealed class EnvironmentOcclusionCutout : MonoBehaviour
     /// <summary>전용 렌더링 레이어 비트를 켠 렌더러 수입니다.</summary>
     public int TaggedRendererCount => m_entryIndex.Count;
 
+    /// <summary>첫 전체 렌더러 검색과 컷아웃 등록이 끝났는지 여부입니다.</summary>
+    public bool IsSceneLoadingComplete => !isActiveAndEnabled || m_initialCacheComplete;
+
+    private bool m_initialCacheComplete;
+
     // 디버그 그리기용으로 마지막 원뿔 값을 기억합니다.
     private Vector3 m_lastConeApex;
     private Vector3 m_lastConeAxis;
@@ -176,6 +181,7 @@ public sealed class EnvironmentOcclusionCutout : MonoBehaviour
     {
         m_camera = GetComponent<Camera>();
         m_brain = GetComponent<CinemachineBrain>();
+        m_initialCacheComplete = false;
     }
 
     /// <summary>
@@ -196,6 +202,7 @@ public sealed class EnvironmentOcclusionCutout : MonoBehaviour
 
     private void OnDisable()
     {
+        m_initialCacheComplete = false;
         if (!m_active)
             return;
 
@@ -212,11 +219,13 @@ public sealed class EnvironmentOcclusionCutout : MonoBehaviour
             return;
 
         m_active = true;
+        m_initialCacheComplete = false;
         TagRenderers();
         if (m_disableCameraCollision)
             DisableCameraCollisions();
 
         RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
+        m_initialCacheComplete = true;
     }
 
     private void OnValidate()

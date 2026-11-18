@@ -13,7 +13,7 @@ using VInspector;
 /// 적이 사망하면 <see cref="EnemyManager.Entry.CorpseLifetime"/> 동안 래그돌을 유지한 뒤 해당 SO의 풀로 반납합니다.
 /// </remarks>
 [DisallowMultipleComponent]
-public class EnemySpawnPoint : MonoBehaviour
+public class EnemySpawnPoint : MonoBehaviour, ISceneLoadingBarrier
 {
     /// <summary>풀 안의 한 적 인스턴스와 사망 뒤 복원할 상태를 보관합니다.</summary>
     private sealed class PoolItem
@@ -244,6 +244,9 @@ public class EnemySpawnPoint : MonoBehaviour
 
     /// <summary>풀 준비가 끝나 그룹을 바로 생성할 수 있는지 여부입니다.</summary>
     protected bool IsPoolReady => m_runtimeInitialized && !m_runtimeSynchronizationPending && AreAllSpawnRuntimesPrewarmed();
+
+    /// <summary>씬 로딩 중 필요한 적 풀 프리웜이 모두 끝났는지 여부입니다.</summary>
+    public bool IsSceneLoadingComplete => !isActiveAndEnabled || IsPoolReady;
 
     /// <summary>활성화될 때 SO 변경 이벤트를 연결하고, 재활성화라면 다음 프레임 동기화를 예약합니다.</summary>
     protected virtual void OnEnable()
