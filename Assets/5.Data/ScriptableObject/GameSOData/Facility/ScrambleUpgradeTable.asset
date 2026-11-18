@@ -40,11 +40,11 @@ MonoBehaviour:
   - UpgradeId: 3
     Level: 1
     Cost: 1
-    Info: "\uC9C0\uC6D0 \uC0AC\uACA9 \uC778\uC6D0 +1"
+    Info: "\uC9C0\uC6D0 \uC0AC\uACA9 \uC778\uC6D0 +2"
   - UpgradeId: 3
     Level: 2
     Cost: 1
-    Info: "\uC9C0\uC6D0 \uC0AC\uACA9 \uC778\uC6D0 +1"
+    Info: "\uC9C0\uC6D0 \uC0AC\uACA9 \uC778\uC6D0 +2"
   - UpgradeId: 4
     Level: 1
     Cost: 1

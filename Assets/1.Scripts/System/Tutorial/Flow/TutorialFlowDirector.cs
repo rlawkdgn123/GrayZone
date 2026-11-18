@@ -168,12 +168,6 @@ public sealed class TutorialFlowDirector : MonoBehaviour
             events.RestoreSquadAndDefenseFull();
         }
 
-        DefenseManager defense = DefenseManager.Instance;
-        if (defense != null)
-        {
-            defense.GrantTutorialCompleteReward();
-        }
-
         OnCompleted?.Invoke();
     }
 

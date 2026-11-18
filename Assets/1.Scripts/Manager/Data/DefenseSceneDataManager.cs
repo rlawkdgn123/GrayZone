@@ -21,6 +21,9 @@ public sealed class DefenseSceneDataManager : CombatSceneDataManager
     [Serializable]
     public struct VictoryReward
     {
+        [Tooltip("지급할 방어전 회차입니다. 0이면 모든 회차에 지급합니다.")]
+        [Min(0)] public int Round;
+
         [Tooltip("지급할 자원입니다. 셸터에 이미 정의된 자원 중에서 고릅니다.")]
         [Variants(
             ResourceIds.UpgradeMaterial,
@@ -118,6 +121,7 @@ public sealed class DefenseSceneDataManager : CombatSceneDataManager
 
         for (int i = 0; i < m_victoryRewards.Length; i++)
         {
+            m_victoryRewards[i].Round = Mathf.Max(0, m_victoryRewards[i].Round);
             m_victoryRewards[i].Amount = Mathf.Max(0, m_victoryRewards[i].Amount);
         }
     }
@@ -341,9 +345,15 @@ public sealed class DefenseSceneDataManager : CombatSceneDataManager
             return;
         }
 
+        int currentRound = DefenseRound;
         for (int i = 0; i < m_victoryRewards.Length; i++)
         {
             VictoryReward reward = m_victoryRewards[i];
+            if (reward.Round > 0 && reward.Round != currentRound)
+            {
+                continue;
+            }
+
             // RecordResource가 빈 ID와 0 이하 수량을 걸러 냅니다.
             RecordResource(reward.ResourceId, reward.Amount, reward.Icon);
         }
