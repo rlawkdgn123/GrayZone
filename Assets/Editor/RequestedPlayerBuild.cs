@@ -39,6 +39,7 @@ public static class RequestedPlayerBuild
     public static void BuildWindows64FromCommandLine()
     {
         string outputPath = GetCommandLineArgument("-buildOutput");
+        string requestedVersion = GetCommandLineArgument("-buildVersion");
         if (string.IsNullOrWhiteSpace(outputPath))
         {
             throw new ArgumentException("Missing required -buildOutput argument.");
@@ -46,7 +47,7 @@ public static class RequestedPlayerBuild
 
         string requestPath = ResolveRequestPath();
         Directory.CreateDirectory(Path.GetDirectoryName(requestPath)!);
-        File.WriteAllText(requestPath, outputPath);
+        File.WriteAllLines(requestPath, new[] { outputPath, requestedVersion });
         TryProcessRequest();
 
         string resultPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(outputPath))!, ResultFileName);
@@ -74,7 +75,9 @@ public static class RequestedPlayerBuild
             return;
         }
 
-        string outputPath = File.ReadAllText(requestPath).Trim();
+        string[] requestLines = File.ReadAllLines(requestPath);
+        string outputPath = requestLines.Length > 0 ? requestLines[0].Trim() : string.Empty;
+        string requestedVersion = requestLines.Length > 1 ? requestLines[1].Trim() : string.Empty;
         if (string.IsNullOrWhiteSpace(outputPath))
         {
             File.Delete(requestPath);
@@ -96,6 +99,11 @@ public static class RequestedPlayerBuild
         s_building = true;
         try
         {
+            if (!string.IsNullOrWhiteSpace(requestedVersion))
+            {
+                PlayerSettings.bundleVersion = requestedVersion;
+            }
+
             AssetDatabase.SaveAssets();
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
