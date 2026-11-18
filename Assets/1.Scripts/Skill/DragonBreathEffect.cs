@@ -71,6 +71,17 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
              "Fire 계열 VFX는 위(+Y)로 솟으므로 X 90을 줘서 눕혀야 총구 앞으로 퍼집니다. +Z로 만든 프리팹은 0으로 둡니다.")]
     [SerializeField] private Vector3 m_visualEffectRotation = new Vector3(90.0f, 0.0f, 0.0f);
 
+    [Tooltip("용숨결탄이 총구에서 실제 착탄점까지 이동할 때 재생할 전용 Trail 프리팹입니다. " +
+             "BulletTrailVisual이 있으면 벽이나 적에게 닿은 지점까지의 경로를 자동으로 전달합니다.")]
+    [SerializeField] private GameObject m_trailEffectPrefab;
+
+    [Tooltip("Trail 프리팹의 제작 축을 실제 발사 방향(+Z)에 맞추기 위한 로컬 회전 보정(도)입니다.")]
+    [SerializeField] private Vector3 m_trailEffectRotation;
+
+    [Tooltip("용숨결탄 전용 Trail 오브젝트를 유지할 최대 시간(초)입니다. 실제 선은 BulletTrailVisual의 이동 시간이 끝나면 먼저 숨습니다.")]
+    [Min(0.01f)]
+    [SerializeField] private float m_trailEffectLifetime = 0.28f;
+
     [Tooltip("불길이 닿은 지점에서 재생할 착탄 스파크 프리팹입니다(선택). +Z가 맞은 면의 바깥쪽을 향하도록 생성합니다. " +
              "비어 있으면 착탄 효과를 재생하지 않습니다.")]
     [SerializeField] private GameObject m_impactEffectPrefab;
@@ -215,14 +226,27 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
             hasImpact = true;
         }
 
+        Vector3 visualEnd = hasImpact
+            ? GetImpactPoint(origin, direction, impact)
+            : origin + direction * reach;
+
+        if (m_trailEffectPrefab != null)
+        {
+            FeedbackPlaybackUtility.SpawnTracer(
+                m_trailEffectPrefab,
+                origin,
+                visualEnd,
+                Mathf.Max(0.01f, m_trailEffectLifetime),
+                m_trailEffectRotation);
+        }
+
         if (hasImpact)
         {
-            Vector3 impactPoint = GetImpactPoint(origin, direction, impact);
-            ApplyImpactSplashDamage(impactPoint, impact.distance);
+            ApplyImpactSplashDamage(visualEnd, impact.distance);
 
             if (m_impactEffectPrefab != null)
             {
-                SpawnImpactVisual(origin, direction, impact, impactPoint);
+                SpawnImpactVisual(origin, direction, impact, visualEnd);
             }
         }
 

@@ -17,8 +17,22 @@ public sealed class NarinTeamHasteSkill : CharacterSkill
     [Tooltip("신속 기동 발동 순간 각 팀원에게 한 번 재생할 VFX입니다. 비어 있으면 Resources 기본 에셋을 사용합니다.")]
     [SerializeField] private StatusEffectVisualSO m_activationVisual;
 
+    [Header("Screen Feedback")]
+    [Tooltip("스킬이 활성화된 동안 메인 카메라 앞에 표시할 속도선 화면 효과입니다.")]
+    [SerializeField] private GameObject m_screenSpeedVisualPrefab;
+    [Tooltip("속도선이 완전히 나타나는 데 걸리는 시간입니다.")]
+    [Min(0.0f)]
+    [SerializeField] private float m_screenSpeedFadeInDuration = 0.18f;
+    [Tooltip("스킬 종료 후 속도선이 사라지는 데 걸리는 시간입니다.")]
+    [Min(0.0f)]
+    [SerializeField] private float m_screenSpeedFadeOutDuration = 0.25f;
+    [Tooltip("속도선의 최대 불투명도입니다. 전투 시야를 가리지 않도록 낮게 유지합니다.")]
+    [Range(0.0f, 1.0f)]
+    [SerializeField] private float m_screenSpeedOpacity = 0.32f;
+
     private Coroutine m_effectRoutine;
     private float m_effectEndTime;
+    private ScreenSpeedVignetteController m_screenSpeedVisual;
 
     protected override ScriptableObject BalanceSource => m_balanceSO;
 
@@ -43,6 +57,7 @@ public sealed class NarinTeamHasteSkill : CharacterSkill
         m_effectEndTime = Time.time + ActiveDuration;
         squadManager.ApplySquadStatusEffect(effect, Faction.Player, gameObject);
         PlayActivationVisual(squadManager);
+        PlayScreenSpeedVisual();
         m_effectRoutine = StartCoroutine(RunEffect());
         return true;
     }
@@ -62,12 +77,17 @@ public sealed class NarinTeamHasteSkill : CharacterSkill
         if (m_effectRoutine != null)
         {
             StopCoroutine(m_effectRoutine);
-            FinishEffect();
+            m_effectRoutine = null;
+            m_effectEndTime = 0.0f;
+            NotifyStateChanged();
         }
+
+        StopScreenSpeedVisual(true);
     }
 
     private void FinishEffect()
     {
+        StopScreenSpeedVisual(false);
         m_effectRoutine = null;
         m_effectEndTime = 0.0f;
         NotifyStateChanged();
@@ -109,5 +129,46 @@ public sealed class NarinTeamHasteSkill : CharacterSkill
         }
 
         return m_activationVisual;
+    }
+
+    private void PlayScreenSpeedVisual()
+    {
+        Camera targetCamera = Camera.main;
+        if (m_screenSpeedVisualPrefab == null || targetCamera == null)
+        {
+            return;
+        }
+
+        StopScreenSpeedVisual(true);
+        GameObject instance = Instantiate(m_screenSpeedVisualPrefab, targetCamera.transform, false);
+        instance.name = m_screenSpeedVisualPrefab.name + " (Runtime)";
+
+        m_screenSpeedVisual = instance.GetComponent<ScreenSpeedVignetteController>();
+        if (m_screenSpeedVisual == null)
+        {
+            m_screenSpeedVisual = instance.AddComponent<ScreenSpeedVignetteController>();
+        }
+
+        m_screenSpeedVisual.Prepare(targetCamera);
+        m_screenSpeedVisual.Play(m_screenSpeedOpacity, m_screenSpeedFadeInDuration);
+    }
+
+    private void StopScreenSpeedVisual(bool immediate)
+    {
+        if (m_screenSpeedVisual == null)
+        {
+            return;
+        }
+
+        ScreenSpeedVignetteController visual = m_screenSpeedVisual;
+        m_screenSpeedVisual = null;
+        if (immediate)
+        {
+            visual.StopImmediate();
+        }
+        else
+        {
+            visual.Stop(m_screenSpeedFadeOutDuration);
+        }
     }
 }

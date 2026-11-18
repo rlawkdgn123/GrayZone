@@ -277777,6 +277777,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChungSolDragonBreathSkill
   m_cooldownDuration: 30
   m_balanceSO: {fileID: 11400000, guid: e5eab284f60ca204e864aa14e16c6dc0, type: 2}
+  m_dragonBreathShotEvent:
+    Guid:
+      Data1: 450796276
+      Data2: 1302187390
+      Data3: -1007025743
+      Data4: -781723219
+    Path: event:/Weapon/Shotgun/DragonBreathFire
   m_reloadSpeedMultiplier: 1
   m_debugInfiniteDragonBreathMagazine: 0
 --- !u!114 &6624136254035395959

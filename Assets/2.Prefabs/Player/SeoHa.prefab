@@ -841,6 +841,7 @@ MonoBehaviour:
   m_healPercent: 30
   m_skillReviveHp: 20
   m_healVisual: {fileID: 11400000, guid: e4ad4c4f0afb76948b81ec47d1013fb1, type: 2}
+  m_screenHealVisualPrefab: {fileID: 5532466394312437450, guid: b037a92a6b49ba2479c5b8f681863a5d, type: 3}
 --- !u!114 &6396858817655848203
 MonoBehaviour:
   m_ObjectHideFlags: 0
