@@ -859,7 +859,10 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         float width = textWidth + (PauseButtonHitPadding * 2f);
         RectTransform rect = (RectTransform)button.transform;
         rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
-        rect.anchoredPosition = new Vector2((ReferenceWidth - width) * 0.5f, rect.anchoredPosition.y);
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, rect.anchoredPosition.y);
 
         m_pauseButtons.Add(button);
         return button;
