@@ -44,7 +44,7 @@ MonoBehaviour:
       Data3: 97803911
       Data4: 707804620
     Path: event:/Weapon/Shotgun/Pump
-  m_muzzleEffectPrefab: {fileID: 6724971032020575412, guid: b3b414b7851452e4ab06717f5d8bf3d6, type: 3}
+  m_muzzleEffectPrefab: {fileID: 7242223394805823234, guid: a00210a5f01c06c4ea5e985161975413, type: 3}
   m_muzzleEffectLifetime: 2
   m_tracerEffectPrefab: {fileID: 946230873439750309, guid: e5dcc50474364d03a2951f1fae922e61, type: 3}
   m_tracerEffectLifetime: 0.5
