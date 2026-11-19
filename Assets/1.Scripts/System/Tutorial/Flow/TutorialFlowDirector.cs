@@ -28,6 +28,7 @@ using VInspector;
 public sealed class TutorialFlowDirector : MonoBehaviour
 {
     private const int NoIndex = -1;
+    private const int CompletionTrapMaterialReward = 40;
 
     private static TutorialFlowDirector s_instance;
 
@@ -158,7 +159,7 @@ public sealed class TutorialFlowDirector : MonoBehaviour
         Complete();
     }
 
-    /// <summary>튜토리얼을 끝내고 분대·방어 목표 체력을 한 번 가득 채운 뒤, 완료 보상(1웨이브 클리어 보상만큼의 함정 재료)을 주고 <see cref="OnCompleted"/>를 보냅니다.</summary>
+    /// <summary>튜토리얼을 끝내고 분대·방어 목표 체력을 한 번 가득 채운 뒤, 함정 설치 재료 40개를 지급하고 <see cref="OnCompleted"/>를 보냅니다.</summary>
     private void Complete()
     {
         End();
@@ -166,6 +167,7 @@ public sealed class TutorialFlowDirector : MonoBehaviour
         if (events != null)
         {
             events.RestoreSquadAndDefenseFull();
+            events.GiveResource(TutorialResourceKind.TrapMaterial, CompletionTrapMaterialReward);
         }
 
         OnCompleted?.Invoke();
