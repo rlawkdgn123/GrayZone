@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: HowlerBuff
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisualSO
   m_prefab: {fileID: 1572211912639582801, guid: d847e7f2eb1249d4da4912a89debb211, type: 3}
-  m_localPosition: {x: 0, y: 0.2, z: 0}
+  m_localPosition: {x: 0, y: -0.3, z: 0}
   m_localEulerAngles: {x: 0, y: 0, z: 0}
   m_localScaleMultiplier: {x: 0.25, y: 0.25, z: 0.25}
   m_oneShotLifetime: 1
