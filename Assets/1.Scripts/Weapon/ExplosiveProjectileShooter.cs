@@ -241,6 +241,8 @@ public class ExplosiveProjectileShooter : MonoBehaviour
 
     [Tooltip("수류탄 Visual을 배치할 손 장착 소켓입니다. 비어 있으면 Humanoid 오른손 본을 사용합니다.")]
     [SerializeField] private Transform m_heldGrenadeSocket;
+    [Tooltip("투척물별 위치 오프셋을 사용하지 않고 Held Visual의 중심을 지정 소켓 위치에 고정합니다.")]
+    [SerializeField] private bool m_snapHeldVisualPositionToSocket;
 
     [Tooltip("오른손 본을 기준으로 한 수류탄 위치입니다.")]
     [SerializeField] private Vector3 m_heldGrenadeLocalPosition = Vector3.zero;
@@ -747,7 +749,7 @@ public class ExplosiveProjectileShooter : MonoBehaviour
             m_defaultHeldVisualInstance = CreateHeldVisual(
                 m_heldGrenadeVisualPrefab,
                 heldSocket,
-                m_heldGrenadeLocalPosition,
+                ResolveHeldVisualLocalPosition(m_heldGrenadeLocalPosition),
                 Quaternion.Euler(m_heldGrenadeLocalEulerAngles),
                 m_heldGrenadeLocalScale);
         }
@@ -765,12 +767,23 @@ public class ExplosiveProjectileShooter : MonoBehaviour
             m_heldVisualInstances[projectile] = CreateHeldVisual(
                 projectile.HeldVisualPrefab,
                 heldSocket,
-                projectile.HeldLocalPosition,
+                ResolveHeldVisualLocalPosition(projectile.HeldLocalPosition),
                 projectile.HeldLocalRotation,
                 projectile.HeldLocalScale);
         }
 
         RefreshHeldVisualSelection();
+    }
+
+    /// <summary>
+    /// 캐릭터별 손 소켓을 정확한 장착 기준점으로 사용할 때는 투척물 공용 에셋의 위치 오프셋을 무시합니다.
+    /// 회전과 크기는 투척물별 설정을 유지해 수류탄과 화염병의 잡는 방향이 달라지는 것을 보존합니다.
+    /// </summary>
+    private Vector3 ResolveHeldVisualLocalPosition(Vector3 configuredPosition)
+    {
+        return m_snapHeldVisualPositionToSocket && m_heldGrenadeSocket != null
+            ? Vector3.zero
+            : configuredPosition;
     }
 
     /// <summary>손 소켓 아래에 Visual Prefab을 비활성 상태로 생성하고 위치·회전·크기를 맞춥니다.</summary>
