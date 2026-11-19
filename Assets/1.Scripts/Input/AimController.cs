@@ -3523,7 +3523,12 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
             return;
         }
 
-        PlayWeaponSound(GetReloadSound(1));
+        // 무기별 개별 탄약 삽입 FMOD 이벤트를 우선 사용합니다. 전용 이벤트가 없는 무기는
+        // 기존 캐릭터 애니메이션 이벤트 AudioClip 배선을 그대로 사용합니다.
+        if (!m_weaponController.PlayReloadShellSound())
+        {
+            PlayWeaponSound(GetReloadSound(1));
+        }
 
         // 마지막 탄에서 Gun이 먼저 완료 이벤트를 보내므로 비주얼은 OnWeaponReloadCompleted 경로로 즉시 정리됩니다.
         if (!m_weaponController.IsReloading)

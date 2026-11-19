@@ -15,6 +15,7 @@ MonoBehaviour:
   m_shotSounds: []
   m_dryFireSounds: []
   m_reloadSounds: []
+  m_reloadShellSounds: []
   m_cycleSounds: []
   m_shotEvent:
     Guid:
@@ -37,6 +38,13 @@ MonoBehaviour:
       Data3: 0
       Data4: 0
     Path:
+  m_reloadShellEvent:
+    Guid:
+      Data1: 2248927802
+      Data2: 1289679064
+      Data3: 443972233
+      Data4: 940107008
+    Path: event:/Weapon/Shotgun/ReloadShell
   m_cycleEvent:
     Guid:
       Data1: 420658321

@@ -56,6 +56,10 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
     [FeedbackField]
     [SerializeField] private AudioClip[] m_reloadSounds = System.Array.Empty<AudioClip>();
 
+    [Tooltip("한 발씩 장전하는 무기의 탄약 삽입 순간에 후보 중 하나를 선택해 재생할 사운드 목록입니다.")]
+    [FeedbackField]
+    [SerializeField] private AudioClip[] m_reloadShellSounds = System.Array.Empty<AudioClip>();
+
     [Tooltip("발사 후 펌프·노리쇠 같은 작동음을 후보 중 하나 선택해 재생할 사운드 목록입니다.")]
     [FeedbackField]
     [SerializeField] private AudioClip[] m_cycleSounds = System.Array.Empty<AudioClip>();
@@ -71,6 +75,10 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
     [Tooltip("재장전할 때 재생할 FMOD 이벤트입니다. 지정하면 AudioClip 목록보다 우선합니다.")]
     [FeedbackField]
     [SerializeField] private FMODUnity.EventReference m_reloadEvent;
+
+    [Tooltip("한 발씩 장전하는 무기의 탄약 삽입 순간에 재생할 FMOD 이벤트입니다. 지정하면 AudioClip 목록보다 우선합니다.")]
+    [FeedbackField]
+    [SerializeField] private FMODUnity.EventReference m_reloadShellEvent;
 
     [Tooltip("발사 후 펌프·노리쇠가 작동할 때 재생할 FMOD 이벤트입니다. 지정하면 AudioClip 목록보다 우선합니다.")]
     [FeedbackField]
@@ -117,6 +125,7 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
     private int m_lastShotIndex = -1;
     private int m_lastDryFireIndex = -1;
     private int m_lastReloadIndex = -1;
+    private int m_lastReloadShellIndex = -1;
     private int m_lastCycleIndex = -1;
     private bool m_loggedMissingFmodEvent;
     private PersonalEffectPool m_personalEffectPool;
@@ -145,15 +154,20 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
         HasEvent(m_shotEvent)
         || HasEvent(m_dryFireEvent)
         || HasEvent(m_reloadEvent)
+        || HasEvent(m_reloadShellEvent)
         || HasEvent(m_cycleEvent)
         || HasAny(m_shotSounds)
         || HasAny(m_dryFireSounds)
         || HasAny(m_reloadSounds)
+        || HasAny(m_reloadShellSounds)
         || HasAny(m_cycleSounds)
         || m_muzzleEffectPrefab != null
         || m_tracerEffectPrefab != null
         || m_impactEffectPrefab != null
         || m_shellPrefab != null;
+
+    /// <summary>한 발씩 장전할 때 별도 탄약 삽입 피드백을 재생할 수 있는지 여부입니다.</summary>
+    public bool HasReloadShellFeedback => HasEvent(m_reloadShellEvent) || HasAny(m_reloadShellSounds);
 
     /// <summary>개별 피드백 SO가 있으면 먼저 적용하고 오디오 소스를 준비합니다.</summary>
     private void Awake()
@@ -332,6 +346,12 @@ public sealed class WeaponFeedbackEmitter : MonoBehaviour, ISharedFeedbackReceiv
     public void PlayReload()
     {
         PlayLocal(m_reloadEvent, m_reloadSounds, ref m_lastReloadIndex);
+    }
+
+    /// <summary>한 발씩 장전하는 무기의 탄약 삽입 사운드를 출력합니다.</summary>
+    public void PlayReloadShell()
+    {
+        PlayLocal(m_reloadShellEvent, m_reloadShellSounds, ref m_lastReloadShellIndex);
     }
 
     /// <summary>발사 후 펌프·노리쇠 같은 기계 작동음을 출력합니다.</summary>

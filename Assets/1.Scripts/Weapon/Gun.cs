@@ -3058,6 +3058,26 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     }
 
     /// <summary>
+    /// 한 발씩 장전하는 무기의 탄약 삽입 피드백을 재생합니다.
+    /// </summary>
+    /// <returns>전용 피드백이 설정되어 재생을 요청했으면 <c>true</c>입니다.</returns>
+    /// <remarks>
+    /// 재장전 시작 사운드와 분리한 이유는 개별 장전이 애니메이션의 <c>ReloadShell</c> 이벤트마다
+    /// 여러 번 발생하고, 행동 속도 변화와 중간 취소도 그 이벤트 타이밍을 따라야 하기 때문입니다.
+    /// </remarks>
+    public bool PlayReloadShellSound()
+    {
+        WeaponFeedbackEmitter emitter = ResolveFeedbackEmitter();
+        if (emitter == null || !emitter.HasReloadShellFeedback)
+        {
+            return false;
+        }
+
+        emitter.PlayReloadShell();
+        return true;
+    }
+
+    /// <summary>
     /// 풀 탄창 등으로 재장전이 막혔을 때 빈 장전(드라이) 효과음을 재생합니다.
     /// </summary>
     /// <remarks>효과음 클립이 비어 있으면 아무 소리도 내지 않습니다. 사운드 배선 전이라도 호출 틀은 유지됩니다.</remarks>
