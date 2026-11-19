@@ -188886,7 +188886,7 @@ MonoBehaviour:
       keyLabel: {fileID: 0}
       nameLabel: {fileID: 0}
     controlledSkillIcon: {fileID: 21300000, guid: e5b38becf10077643ba95f855b8cdaab, type: 3}
-    controlledSkillGauge: {fileID: 21300000, guid: 3cd09bc3c19347646b86fbdaaca139a5, type: 3}
+    controlledSkillGauge: {fileID: 21300000, guid: e6a1090fa26c462d891de33ec459834c, type: 3}
     skillStatusIcon: {fileID: 21300000, guid: e5b38becf10077643ba95f855b8cdaab, type: 3}
     skillStatusGauge: {fileID: 0}
     buffSlots:
@@ -188935,7 +188935,7 @@ MonoBehaviour:
       keyLabel: {fileID: 0}
       nameLabel: {fileID: 0}
     controlledSkillIcon: {fileID: 21300000, guid: 84d6e8c8fea1bb54db68ae824f7acb98, type: 3}
-    controlledSkillGauge: {fileID: 21300000, guid: 3cd09bc3c19347646b86fbdaaca139a5, type: 3}
+    controlledSkillGauge: {fileID: 21300000, guid: fe1211b8b7384db5a9a34f79e57fbb4d, type: 3}
     skillStatusIcon: {fileID: 0}
     skillStatusGauge: {fileID: 0}
     buffSlots:
@@ -320401,9 +320401,11 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 837fb45827c14be43854caeb334b4064, type: 3}
   - {fileID: 2800000, guid: 1196614345480c54cb2edadbea9b1d56, type: 3}
   - {fileID: 2800000, guid: 3349a1f944bf890468069c4ff658b73d, type: 3}
+  m_memberIconDisplaySize: {x: 15, y: 20}
   m_hideDeadMembers: 1
   m_aiMemberAlpha: 0.7
   m_enemyIcon: {fileID: 2800000, guid: ca09bfa123d4c7b42a5ab1bbdcf35cdf, type: 3}
+  m_enemyIconDisplaySize: {x: 12.5, y: 12.5}
   m_enemyRefreshInterval: 0.25
   m_trapIcons:
   - kind: 0
@@ -401243,7 +401245,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 3cd09bc3c19347646b86fbdaaca139a5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: e6a1090fa26c462d891de33ec459834c, type: 3}
   m_Type: 3
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -431890,7 +431892,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 3cd09bc3c19347646b86fbdaaca139a5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: fe1211b8b7384db5a9a34f79e57fbb4d, type: 3}
   m_Type: 3
   m_PreserveAspect: 1
   m_FillCenter: 1
