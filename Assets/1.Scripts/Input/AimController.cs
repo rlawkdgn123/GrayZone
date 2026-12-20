@@ -662,6 +662,9 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
     [Tooltip("탄착점(총구 히트스캔이 실제로 끝나는 지점)에 디버그 스피어를 그립니다.")]
     [SerializeField] private bool m_drawImpactPointSphere = false;
 
+    [Tooltip("현재 조준 히트스캔이 맞은 실제 콜라이더의 월드 경계 상자를 그립니다.")]
+    [SerializeField] private bool m_drawAimHitCollider = false;
+
     [Tooltip("디버그 스피어의 반지름입니다.")]
     [SerializeField] private float m_debugSphereRadius = 0.15f;
 
@@ -867,6 +870,9 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
     /// <summary>총구 기준 탄착점 디버그 스피어 표시 여부입니다.</summary>
     public bool DrawImpactPointSphere => m_drawImpactPointSphere;
 
+    /// <summary>현재 조준 히트스캔이 맞은 콜라이더 외곽 표시 여부입니다.</summary>
+    public bool DrawAimHitCollider => m_drawAimHitCollider;
+
     /// <summary>조준 디버그 스피어 반지름입니다.</summary>
     public float DebugSphereRadius => Mathf.Max(0.0f, m_debugSphereRadius);
 
@@ -952,6 +958,10 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
     /// <summary>총구 기준 탄착점 디버그 스피어 표시 여부를 설정합니다.</summary>
     /// <param name="value">표시하려면 <c>true</c>입니다.</param>
     public void SetDrawImpactPointSphere(bool value) => m_drawImpactPointSphere = value;
+
+    /// <summary>현재 조준 히트스캔이 맞은 콜라이더 외곽 표시 여부를 설정합니다.</summary>
+    /// <param name="value">표시하려면 <c>true</c>입니다.</param>
+    public void SetDrawAimHitCollider(bool value) => m_drawAimHitCollider = value;
 
     /// <summary>조준 디버그 스피어 반지름을 설정합니다.</summary>
     /// <param name="value">음수는 0으로 보정됩니다.</param>
@@ -1443,6 +1453,7 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
         DrawAimTraceDebugLine(shotInfo);
         DrawCameraForwardDebugRay(m_lookTarget != null ? m_lookTarget.transform.position : m_currentAimPoint);
         DrawAimDebugSpheres(m_lookTarget != null ? m_lookTarget.transform.position : m_currentAimPoint, shotInfo);
+        DrawAimHitColliderBounds(shotInfo);
         UpdateHitscanBlockMarker(shotInfo);
 
         if (m_fireRequested && m_weaponController != null
@@ -3093,6 +3104,52 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
             Debug.DrawLine(center + new Vector3(ca, 0.0f, sa) * radius, center + new Vector3(cb, 0.0f, sb) * radius, color, 0.0f, false);
             Debug.DrawLine(center + new Vector3(0.0f, ca, sa) * radius, center + new Vector3(0.0f, cb, sb) * radius, color, 0.0f, false);
         }
+    }
+
+    /// <summary>현재 조준 히트스캔이 맞은 콜라이더의 월드 경계 상자를 그립니다.</summary>
+    /// <param name="shotInfo">현재 프레임의 조준 히트스캔 결과입니다.</param>
+    /// <remarks>
+    /// 주황색 상자는 실제로 <see cref="Gun.TryTraceAimPoint"/>가 돌려준 콜라이더 하나를 나타냅니다.
+    /// 부위 히트박스, 몸통, 벽 중 어느 것이 조준점을 막았는지 빠르게 구분하기 위한 표시입니다.
+    /// </remarks>
+    [System.Diagnostics.Conditional("UNITY_EDITOR")]
+    private void DrawAimHitColliderBounds(Gun.HitscanShotInfo shotInfo)
+    {
+        if (!m_drawAimHitCollider || !shotInfo.HasHit || shotInfo.Hit.collider == null)
+        {
+            return;
+        }
+
+        DrawDebugBounds(shotInfo.Hit.collider.bounds, new Color(1.0f, 0.45f, 0.05f));
+    }
+
+    /// <summary>축 정렬 월드 경계 상자의 열두 모서리를 한 프레임 동안 그립니다.</summary>
+    private static void DrawDebugBounds(Bounds bounds, Color color)
+    {
+        Vector3 min = bounds.min;
+        Vector3 max = bounds.max;
+
+        Vector3 p000 = new Vector3(min.x, min.y, min.z);
+        Vector3 p001 = new Vector3(min.x, min.y, max.z);
+        Vector3 p010 = new Vector3(min.x, max.y, min.z);
+        Vector3 p011 = new Vector3(min.x, max.y, max.z);
+        Vector3 p100 = new Vector3(max.x, min.y, min.z);
+        Vector3 p101 = new Vector3(max.x, min.y, max.z);
+        Vector3 p110 = new Vector3(max.x, max.y, min.z);
+        Vector3 p111 = new Vector3(max.x, max.y, max.z);
+
+        Debug.DrawLine(p000, p001, color, 0.0f, false);
+        Debug.DrawLine(p000, p010, color, 0.0f, false);
+        Debug.DrawLine(p000, p100, color, 0.0f, false);
+        Debug.DrawLine(p111, p110, color, 0.0f, false);
+        Debug.DrawLine(p111, p101, color, 0.0f, false);
+        Debug.DrawLine(p111, p011, color, 0.0f, false);
+        Debug.DrawLine(p001, p011, color, 0.0f, false);
+        Debug.DrawLine(p001, p101, color, 0.0f, false);
+        Debug.DrawLine(p010, p011, color, 0.0f, false);
+        Debug.DrawLine(p010, p110, color, 0.0f, false);
+        Debug.DrawLine(p100, p101, color, 0.0f, false);
+        Debug.DrawLine(p100, p110, color, 0.0f, false);
     }
 
     /// <summary>
