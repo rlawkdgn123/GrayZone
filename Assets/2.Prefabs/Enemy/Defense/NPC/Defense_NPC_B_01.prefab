@@ -2861,6 +2861,10 @@ PrefabInstance:
       propertyPath: m_LocalRotation.z
       value: -0.0059947222
       objectReference: {fileID: 0}
+    - target: {fileID: 5302909078973781253, guid: 7a2ce8cd7a06e084ea5a3c08456aa706, type: 3}
+      propertyPath: m_burstDuration
+      value: 0.8
+      objectReference: {fileID: 0}
     - target: {fileID: 5391744505440960606, guid: 7a2ce8cd7a06e084ea5a3c08456aa706, type: 3}
       propertyPath: m_LocalScale.x
       value: 1.0000001

@@ -688,6 +688,10 @@ PrefabInstance:
       propertyPath: m_Avatar
       value: 
       objectReference: {fileID: 9000000, guid: e0d69821ca0658648a9ae072a6230cd4, type: 3}
+    - target: {fileID: 5302909078973781253, guid: 7a2ce8cd7a06e084ea5a3c08456aa706, type: 3}
+      propertyPath: m_burstDuration
+      value: 0.8
+      objectReference: {fileID: 0}
     - target: {fileID: 5394223813070274106, guid: 7a2ce8cd7a06e084ea5a3c08456aa706, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0.01739424
