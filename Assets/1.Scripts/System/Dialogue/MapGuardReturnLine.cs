@@ -7,7 +7,7 @@ using UnityEngine;
 /// <remarks>
 /// 투명벽은 트리거가 아닌 콜라이더이고 플레이어는 CharacterController로 움직여 벽 쪽에는 충돌 이벤트가 오지 않습니다.
 /// 그래서 매 프레임 조작 중인 캐릭터의 캡슐이 벽 콜라이더에 닿았는지 거리로 봅니다.
-/// 대사는 튜토리얼과 같은 대화창(<see cref="DialoguePlayer"/>)에 띄우고, 다른 대사가 나오는 중이면 끊지 않고 건너뜁니다. 튜토리얼 중에는 말하지 않습니다.
+/// 빈 대화창에서만 재생합니다. 튜토리얼 등 일반 대사가 시작되면 <see cref="DialoguePlayer"/>가 이 대사를 즉시 교체합니다.
 /// 쿨타임은 모든 투명벽이 같이 씁니다(터널·다리 벽을 번갈아 부딪혀도 연달아 말하지 않습니다).
 /// </remarks>
 [DisallowMultipleComponent]
@@ -57,9 +57,7 @@ public sealed class MapGuardReturnLine : MonoBehaviour
 
     private void Update()
     {
-        // 튜토리얼 중에는 말하지 않습니다. 튜토리얼 대사와 겹치고, 튜토리얼이 이동 범위를 따로 안내하기 때문입니다.
-        if (TutorialFlowDirector.IsAnyRunning
-            || Time.unscaledTime - s_lastSpokenTime < m_cooldownSeconds
+        if (Time.unscaledTime - s_lastSpokenTime < m_cooldownSeconds
             || !IsTouchedByPlayer(out PlayerbleCharacterId characterId))
         {
             return;

@@ -13,6 +13,8 @@ using VInspector;
 /// 패배는 스쿼드 전멸과 같은 경로(<see cref="FieldSceneDataManager.RequestGameOver"/>)를 씁니다.
 /// 정산을 만들지 않고 게임오버 화면으로 가는 처리가 이미 그쪽에 있어, 같은 규칙을 두 벌 두지 않습니다.
 /// </remarks>
+// 입장 데이터 초기화 이후, 튜토리얼이 시작 체력 비율을 적용하기 전에 초기화합니다.
+[DefaultExecutionOrder(-10)]
 public class DefenseEventHealth : HealthSystemBase
 {
     /// <summary>방어 목표는 환경 레이어와 무관하게 플레이어 측 진영입니다. 명시적 Inspector 진영은 우선합니다.</summary>
@@ -31,6 +33,10 @@ public class DefenseEventHealth : HealthSystemBase
     }
 
     [Foldout("Defense Event")]
+    [Tooltip("어려움 난이도의 최대 체력입니다. 0이면 기본 최대 체력을 그대로 사용합니다.")]
+    [Min(0)]
+    [SerializeField] private int m_hardMaxHp;
+
     [Tooltip("체력 비율별 경고입니다. 순서는 상관없습니다. 큰 비율부터 차례로 한 번씩만 발동합니다.")]
     [SerializeField]
     private WarningStep[] m_warningSteps =
@@ -151,6 +157,11 @@ public class DefenseEventHealth : HealthSystemBase
 
     public override void InitializeHealth()
     {
+        if (m_hardMaxHp > 0 && GameDifficultyBalance.Current == GameDifficulty.Hard)
+        {
+            m_maxHp = m_hardMaxHp;
+        }
+
         base.InitializeHealth();
 
         m_warningFired = new bool[m_warningSteps != null ? m_warningSteps.Length : 0];

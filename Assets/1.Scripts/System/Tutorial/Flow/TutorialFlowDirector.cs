@@ -371,7 +371,7 @@ public sealed class TutorialFlowDirector : MonoBehaviour
         }
 
         bool done = false;
-        dialogue.PlayLine(line, hold, () => done = true);
+        dialogue.PlayLine(line, hold, () => done = true, allowAutoAdvanceInput: true);
         m_isHoldingDialogue = hold;
         while (!done)
         {

@@ -161,6 +161,9 @@ public sealed class TutorialEvents : MonoBehaviour
     /// <summary>경로선 목표 위치로 옮길 오브젝트입니다. 처음 경로선을 띄울 때 만듭니다.</summary>
     private Transform m_pathAnchor;
 
+    private ObjectiveIndicatorController m_pathIndicator;
+    private readonly Dictionary<GameObject, ObjectiveIndicatorController> m_defensePointIndicators = new();
+
     /// <summary>가장 가까운 대상 안내에서 대상이 바뀔 때 번갈아 쓰는 두 번째 안내 기준점입니다.</summary>
     private Transform m_pathAnchorAlt;
 
@@ -283,6 +286,15 @@ public sealed class TutorialEvents : MonoBehaviour
         HideMarker();
         HidePathLine();
         HideTargetMarkers();
+        foreach (ObjectiveIndicatorController indicator in m_defensePointIndicators.Values)
+        {
+            if (indicator != null)
+            {
+                indicator.SetVisible(false);
+                Destroy(indicator.gameObject);
+            }
+        }
+        m_defensePointIndicators.Clear();
         DespawnEnemies(null, 0);
         StopCinematic();
         SetFadeAlpha(0.0f);
@@ -445,7 +457,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         if (panelPrefab != null)
         {
-            window.ShowPrefab(panelPrefab);
+            window.ShowPrefab(panelPrefab, TutorialPage.CreateWindowPage(title, body, image, hint));
         }
         else
         {
@@ -719,8 +731,8 @@ public sealed class TutorialEvents : MonoBehaviour
         m_pathTarget = position;
         m_pathArriveRadius = Mathf.Max(0.1f, arriveRadius);
         m_pathAnchor.position = position;
-        arrow.SetTarget(m_pathAnchor);
-        arrow.SetVisible(true);
+        SetPathTarget(arrow, m_pathAnchor);
+        SetPathVisible(arrow, true);
         if (m_pathArea != null)
         {
             m_pathArea.SetVisualVisible(true);
@@ -760,10 +772,7 @@ public sealed class TutorialEvents : MonoBehaviour
         StopPathWatch();
         HidePathAreaObject();
         m_pathArriveRadius = 0.0f;
-        if (m_pathArrow != null)
-        {
-            m_pathArrow.SetVisible(false);
-        }
+        SetPathVisible(m_pathArrow, false);
     }
 
     /// <summary>
@@ -801,6 +810,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         StopPathWatch();
         HidePathAreaObject();
+        SetPathVisible(arrow, false);
         m_pathWatch = StartCoroutine(WatchNearestTarget(arrow, targets, Mathf.Max(0.1f, arriveRadius)));
     }
 
@@ -854,7 +864,7 @@ public sealed class TutorialEvents : MonoBehaviour
                 anchor.position = WorldMarkerAnchor.GetBottomCenter(current.transform);
                 m_pathTarget = anchor.position;
                 m_pathArriveRadius = arriveRadius;
-                arrow.SetTarget(anchor);
+                SetPathTarget(arrow, anchor);
             }
 
             // 도착하면 경로선만 감추고, 반경을 벗어나면 다시 띄웁니다. 경계에서 깜빡이지 않도록 다시 띄우는 기준은 조금 넓게 잡습니다.
@@ -862,7 +872,7 @@ public sealed class TutorialEvents : MonoBehaviour
             if (wantShown != shown)
             {
                 shown = wantShown;
-                arrow.SetVisible(shown);
+                SetPathVisible(arrow, shown);
             }
 
             yield return null;
@@ -898,7 +908,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         StopPathWatch();
         HidePathAreaObject();
-        arrow.SetVisible(false);
+        SetPathVisible(arrow, false);
         m_pathWatch = StartCoroutine(WatchNearestEnemy(arrow, Mathf.Max(0.1f, farDistance), Mathf.Clamp(nearDistance, 0.1f, Mathf.Max(0.1f, farDistance))));
     }
 
@@ -910,7 +920,7 @@ public sealed class TutorialEvents : MonoBehaviour
             m_pathAnchor = new GameObject("TutorialPathAnchor").transform;
         }
 
-        arrow.SetTarget(m_pathAnchor);
+        SetPathTarget(arrow, m_pathAnchor);
         bool shown = false;
         EnemyHealth[] enemies = Array.Empty<EnemyHealth>();
         float nextRefreshTime = 0.0f;
@@ -956,7 +966,7 @@ public sealed class TutorialEvents : MonoBehaviour
             if (wantShown != shown)
             {
                 shown = wantShown;
-                arrow.SetVisible(shown);
+                SetPathVisible(arrow, shown);
             }
 
             yield return null;
@@ -1014,6 +1024,33 @@ public sealed class TutorialEvents : MonoBehaviour
         }
 
         target.SetActive(active);
+    }
+
+    [TutorialEvent("위치 사수 지점과 방향 화살표 켜기/끄기")]
+    public void SetDefensePointVisible([TutorialScenePath] string objectPath, bool active)
+    {
+        SetSceneObjectActive(objectPath, active);
+        GameObject point = FindSceneObject(objectPath);
+        if (point == null)
+        {
+            return;
+        }
+
+        m_defensePointIndicators.TryGetValue(point, out ObjectiveIndicatorController indicator);
+        if (active && indicator == null)
+        {
+            indicator = CreateOffscreenIndicator("TutorialDefensePointIndicator");
+            if (indicator != null)
+            {
+                indicator.SetTarget(point.transform);
+                m_defensePointIndicators[point] = indicator;
+            }
+        }
+
+        if (indicator != null)
+        {
+            indicator.SetVisible(active);
+        }
     }
 
     /// <summary>하이어라키 경로가 같은 씬 오브젝트를 찾습니다. 꺼진 오브젝트도 찾습니다. 없으면 null입니다.</summary>
@@ -2151,7 +2188,7 @@ public sealed class TutorialEvents : MonoBehaviour
         }
 
         bool done = false;
-        dialogue.PlayLine(new DialogueLine(speaker, text, DialogueAdvanceMode.Auto, showSeconds), false, () => done = true);
+        dialogue.PlayLine(new DialogueLine(speaker, text, DialogueAdvanceMode.Auto, showSeconds), false, () => done = true, allowAutoAdvanceInput: true);
         while (!done)
         {
             yield return null;
@@ -2297,14 +2334,14 @@ public sealed class TutorialEvents : MonoBehaviour
                 yield return null;
             }
 
-            arrow.SetVisible(false);
+            SetPathVisible(arrow, false);
             while (IsPlayerAtPathTarget(PathReshowMargin))
             {
                 yield return null;
             }
 
-            arrow.SetTarget(m_pathAnchor);
-            arrow.SetVisible(true);
+            SetPathTarget(arrow, m_pathAnchor);
+            SetPathVisible(arrow, true);
         }
     }
 
@@ -2549,6 +2586,47 @@ public sealed class TutorialEvents : MonoBehaviour
         {
             StopCoroutine(m_pathWatch);
             m_pathWatch = null;
+        }
+    }
+
+    private void SetPathTarget(ObjectivePathArrow arrow, Transform target)
+    {
+        arrow.SetTarget(target);
+        if (m_pathIndicator == null)
+        {
+            m_pathIndicator = CreateOffscreenIndicator("TutorialPathIndicator");
+        }
+
+        if (m_pathIndicator != null)
+        {
+            m_pathIndicator.SetTarget(target);
+        }
+    }
+
+    private ObjectiveIndicatorController CreateOffscreenIndicator(string indicatorName)
+    {
+        if (m_targetMarkerPrefab == null || m_targetMarkerParent == null)
+        {
+            return null;
+        }
+
+        ObjectiveIndicatorController indicator = Instantiate(m_targetMarkerPrefab, m_targetMarkerParent);
+        indicator.name = indicatorName;
+        indicator.ShowOffscreenArrowOnly();
+        indicator.gameObject.SetActive(true);
+        return indicator;
+    }
+
+    private void SetPathVisible(ObjectivePathArrow arrow, bool visible)
+    {
+        if (arrow != null)
+        {
+            arrow.SetVisible(visible);
+        }
+
+        if (m_pathIndicator != null)
+        {
+            m_pathIndicator.SetVisible(visible);
         }
     }
 
