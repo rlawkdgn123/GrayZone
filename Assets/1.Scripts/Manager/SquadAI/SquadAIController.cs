@@ -225,6 +225,10 @@ public class SquadAIController : MonoBehaviour
 
     private SquadMemberController m_memberController;
     private NavMeshAgent m_agent;
+    private bool m_traversingLink;
+    private float m_linkApproachSpeed;
+    private float m_linkSpeed;
+    private Vector3 m_linkVelocity;
     private SquadManager m_squadManager;
     private Animator m_animator;
 
@@ -780,6 +784,7 @@ public class SquadAIController : MonoBehaviour
         }
 
         m_agent.updateRotation = false;
+        m_agent.autoTraverseOffMeshLink = false;
         ApplyTargetingSettings();
         m_hasRequiredReferences = m_squadManager != null;
     }
@@ -1127,6 +1132,9 @@ public class SquadAIController : MonoBehaviour
     /// </summary>
     private void OnDisable()
     {
+        m_traversingLink = false;
+        m_linkApproachSpeed = 0f;
+        m_linkVelocity = Vector3.zero;
         EndPlayerYield();
         StopAgent();
         UpdateMoveAnimation(Vector3.zero);
@@ -1234,10 +1242,11 @@ public class SquadAIController : MonoBehaviour
         // 같은 분기로 접습니다. 다만 이쪽은 명시적으로 세워야 합니다.
         bool selfIsLeader = canFollow && leader == transform;
         bool canAct = canFollow && !selfIsLeader;
+        bool crossingLink = canAct && m_agent.isOnNavMesh && m_agent.isOnOffMeshLink;
 
         // 충돌 콜백은 플레이어가 직접 걸어 들어올 때만 옵니다. 사격·재장전 등으로 AI가 움직이다가
         // 정지한 플레이어에게 붙는 경우도 있으므로, 행동과 무관하게 근접 거리에서도 양보를 시작합니다.
-        if (canAct)
+        if (canAct && !crossingLink)
         {
             TryBeginPlayerYieldFromProximity(leader);
         }
@@ -1253,8 +1262,8 @@ public class SquadAIController : MonoBehaviour
         {
             EndPlayerYield();
         }
-        bool yielding = UpdatePlayerYield();
-        bool movementDue = canAct && !yielding && Time.time >= m_nextUpdateTime;
+        bool yielding = crossingLink ? m_isYieldingToPlayer : UpdatePlayerYield();
+        bool movementDue = canAct && !crossingLink && !yielding && Time.time >= m_nextUpdateTime;
         if (movementDue)
         {
             m_nextUpdateTime = Time.time + m_updateInterval;
@@ -1281,7 +1290,7 @@ public class SquadAIController : MonoBehaviour
             return;
         }
 
-        if (movementDue)
+        if (canAct && !TraverseNavigationLink() && movementDue)
         {
             ExecuteMovement(leader);
         }
@@ -2906,9 +2915,71 @@ public class SquadAIController : MonoBehaviour
         return m_cachedLeaderController;
     }
 
-    /// <summary>
-    /// NavMeshAgent 이동 속도를 기준으로 캐릭터가 이동 방향을 바라보도록 회전합니다.
-    /// </summary>
+    private bool TraverseNavigationLink()
+    {
+        m_linkVelocity = Vector3.zero;
+        if (!m_agent.isOnNavMesh || !m_agent.updatePosition || !m_agent.isOnOffMeshLink)
+        {
+            m_traversingLink = false;
+            if (!m_agent.isOnNavMesh || m_agent.isStopped || !m_agent.hasPath)
+            {
+                m_linkApproachSpeed = 0f;
+            }
+            else if (m_agent.velocity.sqrMagnitude > 0.0025f)
+            {
+                // Agent가 링크에 붙기 직전 속도를 0으로 보고하는 프레임은 건너뜁니다.
+                m_linkApproachSpeed = m_agent.velocity.magnitude;
+            }
+            return false;
+        }
+
+        OffMeshLinkData link = m_agent.currentOffMeshLinkData;
+        if (!link.valid)
+        {
+            m_traversingLink = false;
+            return false;
+        }
+
+        Vector3 end = link.endPos + Vector3.up * m_agent.baseOffset;
+        Vector3 position = m_agent.transform.position;
+        if (!m_traversingLink)
+        {
+            m_linkSpeed = ResolveLinkSpeed(m_linkApproachSpeed);
+            m_traversingLink = true;
+            // 진입 프레임에는 Agent가 이미 접근 이동을 적용했습니다.
+            return true;
+        }
+
+        m_agent.isStopped = false;
+        float speed = ResolveLinkSpeed(m_linkSpeed);
+        m_linkVelocity = (end - position).normalized * speed;
+        m_agent.transform.position = Vector3.MoveTowards(position, end, speed * Time.deltaTime);
+        if (m_agent.transform.position == end)
+        {
+            m_agent.CompleteOffMeshLink();
+            m_traversingLink = false;
+            m_linkApproachSpeed = 0f;
+        }
+
+        return true;
+    }
+
+    private float GetLinkWalkSpeed()
+    {
+        float walkSpeed = m_thirdPersonController != null ? m_thirdPersonController.MoveSpeed : 0f;
+        return float.IsFinite(walkSpeed) && walkSpeed >= 1f ? walkSpeed : 1f;
+    }
+
+    private float ResolveLinkSpeed(float requestedSpeed)
+    {
+        float walkSpeed = GetLinkWalkSpeed();
+        float agentSpeed = m_agent.speed;
+        float upper = float.IsFinite(agentSpeed) && agentSpeed > 0f ? agentSpeed : walkSpeed;
+        float lower = Mathf.Min(walkSpeed, upper);
+        return float.IsFinite(requestedSpeed) ? Mathf.Clamp(requestedSpeed, lower, upper) : lower;
+    }
+
+    /// <summary>이동 방향으로 회전합니다.</summary>
     private void HandleRotation()
     {
         // isStopped는 NavMesh 위에 있는 Agent에서만 읽을 수 있습니다. NavMesh를 벗어난 동안에는
@@ -2918,7 +2989,7 @@ public class SquadAIController : MonoBehaviour
             return;
         }
 
-        Vector3 velocity = m_agent.velocity;
+        Vector3 velocity = m_traversingLink ? m_linkVelocity : m_agent.velocity;
         velocity.y = 0f;
 
         if (velocity.sqrMagnitude < 0.001f)
@@ -2944,7 +3015,7 @@ public class SquadAIController : MonoBehaviour
             return;
         }
 
-        Vector3 velocity = m_agent.velocity;
+        Vector3 velocity = m_traversingLink ? m_linkVelocity : m_agent.velocity;
         velocity.y = 0f;
 
         UpdateMoveAnimation(velocity);
@@ -2965,7 +3036,11 @@ public class SquadAIController : MonoBehaviour
         }
 
         m_agent.isStopped = true;
-        m_agent.ResetPath();
+        // 링크 위에서 ResetPath를 호출하면 Unity가 즉시 반대편으로 이동시킵니다.
+        if (!m_agent.isOnOffMeshLink)
+        {
+            m_agent.ResetPath();
+        }
     }
 
     /// <summary>
@@ -3001,7 +3076,8 @@ public class SquadAIController : MonoBehaviour
         // 걷기 클립은 플레이어의 걷기 속도에 맞춰져 있는데 AI는 그보다 배수만큼 빠르게 이동하므로,
         // 재생 속도를 그대로 두면 이동 거리와 보폭이 어긋납니다. 합류(달리기) 중에는 달리기 클립과
         // 달리기 속도가 짝이 맞으므로 배수를 적용하지 않습니다.
-        float motionSpeed = !m_isSprinting && moving
+        bool sprinting = m_isSprinting && (!m_traversingLink || speed > GetLinkWalkSpeed() + MoveDirectionThreshold);
+        float motionSpeed = !sprinting && moving
             ? Mathf.Max(1.0f, m_followSpeedMultiplier)
             : 1.0f;
         m_animator.SetFloat(MotionSpeedHash, motionSpeed);
@@ -3018,7 +3094,7 @@ public class SquadAIController : MonoBehaviour
 
         // 조깅과 달리기 사이를 즉시 바꾸면 발걸음이 튑니다. ThirdPersonController와 같은 방식으로 보간합니다.
         // 멈춰 있을 때는 조깅 자세로 돌려놓아야 다음 출발이 달리기 포즈에서 시작하지 않습니다.
-        float targetMoveState = moving && m_isSprinting ? MoveStateRun : MoveStateJog;
+        float targetMoveState = moving && sprinting ? MoveStateRun : MoveStateJog;
         m_moveState = m_moveStateBlendDuration <= 0.0f
             ? targetMoveState
             : Mathf.MoveTowards(m_moveState, targetMoveState, Time.deltaTime / m_moveStateBlendDuration);

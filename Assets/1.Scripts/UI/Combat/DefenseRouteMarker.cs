@@ -188,7 +188,7 @@ public sealed class DefenseRouteMarker : MonoBehaviour
         for (int i = 0; i < m_spawnPoints.Length; i++)
         {
             EnemyDefenseSpawnPoint spawnPoint = m_spawnPoints[i];
-            if (spawnPoint != null && stage.GetWave(spawnPoint.RouteId, nextWaveIndex) != null)
+            if (spawnPoint != null && stage.GetWave(spawnPoint.WaveScheduleId, nextWaveIndex) != null)
             {
                 return true;
             }

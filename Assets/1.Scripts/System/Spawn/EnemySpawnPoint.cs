@@ -978,7 +978,7 @@ public class EnemySpawnPoint : MonoBehaviour, ISceneLoadingBarrier
         Transform enemyTransform = item.Enemy.transform;
         enemyTransform.SetParent(null, false);
         // 전체 회전이 아니라 Y축만 씁니다. 지점이 기울어 있어도 적은 서서 나와야 합니다.
-        enemyTransform.SetPositionAndRotation(spawnPosition, AreaRotation);
+        enemyTransform.SetPositionAndRotation(spawnPosition, SpawnGeometry.AreaRotation);
 
         // EnemyController가 먼저 사망 상태를 정리한 뒤 이 지점이 래그돌 유지 상태로 전환하도록 순서를 보장합니다.
         if (item.Health != null && item.DeathHandler != null)
@@ -1254,7 +1254,11 @@ public class EnemySpawnPoint : MonoBehaviour, ISceneLoadingBarrier
     }
 
     /// <summary>생성 범위 안의 무작위 위치 하나를 뽑아 지면에 붙입니다. 최소 간격은 검사하지 않습니다.</summary>
-    private Vector3 SampleSpawnCandidate()
+    protected virtual EnemySpawnPoint SpawnGeometry => this;
+
+    private Vector3 SampleSpawnCandidate() => SpawnGeometry.SampleLocalSpawnCandidate();
+
+    private Vector3 SampleLocalSpawnCandidate()
     {
         float halfWidth = m_spawnAreaSize.x * 0.5f;
         float halfDepth = m_spawnAreaSize.y * 0.5f;

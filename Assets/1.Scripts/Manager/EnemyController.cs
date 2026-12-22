@@ -401,7 +401,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     private bool m_isDefenseSpawn;
 
     /// <summary>현재 방어전 생성 개체가 순서대로 통과할 웨이포인트입니다.</summary>
-    private readonly List<Transform> m_defenseWaypoints = new List<Transform>();
+    private readonly List<(Transform anchor, Vector3 offset)> m_defenseWaypoints =
+        new List<(Transform anchor, Vector3 offset)>();
 
     /// <summary>웨이포인트 통과 후 사용할 외부 방어선 또는 방어 목표 위치입니다.</summary>
     private Transform m_defenseTargetPosition;
@@ -742,6 +743,10 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
 
     /// <summary>위 두 기준값을 이미 잡았는지 여부입니다.</summary>
     private bool m_hasBaseAgentMotion;
+    private bool m_baseAutoTraverseOffMeshLink;
+    private bool m_traversingDefenseLink;
+    private float m_defenseLinkApproachSpeed;
+    private float m_defenseLinkSpeedScale = 1f;
 
     /// <summary>
     /// 지금 이 개체를 걷기로 묶어 둔 쪽들입니다. 하나라도 있으면 달리지 못합니다.
@@ -1080,7 +1085,9 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     public void ConfigureDefenseSpawn(
         IReadOnlyList<Transform> waypoints,
         Transform targetPosition,
-        bool prioritizeWaypointsForPlayerFirst)
+        bool prioritizeWaypointsForPlayerFirst,
+        Vector2Int spreadWaypointRange = default,
+        float lateralOffset = 0f)
     {
         m_isDefenseSpawn = true;
         m_defenseTargetPosition = targetPosition;
@@ -1095,12 +1102,42 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
                 Transform waypoint = waypoints[i];
                 if (waypoint != null)
                 {
-                    m_defenseWaypoints.Add(waypoint);
+                    Vector3 offset = Vector3.zero;
+                    if (lateralOffset != 0f && i + 1 >= spreadWaypointRange.x && i + 1 <= spreadWaypointRange.y)
+                        offset = ResolveWaypointOffset(waypoints, i, lateralOffset);
+                    m_defenseWaypoints.Add((waypoint, offset));
                 }
             }
         }
 
         RestartDefenseNavigation();
+    }
+
+    // 개체의 편차는 한 번만 뽑고, 각 점에서의 좌우 방향은 경로의 접선에 맞춘다.
+    private Vector3 ResolveWaypointOffset(IReadOnlyList<Transform> points, int i, float lateralOffset)
+    {
+        if (agent == null) return Vector3.zero;
+        Vector3 center = points[i].position;
+        Vector3 before = i > 0 && points[i - 1] != null ? points[i - 1].position : center;
+        Vector3 after = i + 1 < points.Count && points[i + 1] != null ? points[i + 1].position : center;
+        Vector3 right = Vector3.Cross(Vector3.up, after - before).normalized;
+        if (right == Vector3.zero) return Vector3.zero;
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.SamplePosition(center, out var origin, 0.5f, filter))
+            return Vector3.zero;
+
+        // 가장자리나 단차에서는 같은 쪽의 1/2, 1/4 폭만 시도한 뒤 중심으로 복귀한다.
+        for (int attempt = 0; attempt < 3; attempt++, lateralOffset *= 0.5f)
+        {
+            Vector3 desired = center + right * lateralOffset;
+            if (!NavMesh.SamplePosition(desired, out var hit, 0.35f, filter)
+                || NavMesh.Raycast(origin.position, hit.position, out _, filter)) continue;
+            Vector3 snap = hit.position - desired;
+            if (snap.x * snap.x + snap.z * snap.z <= 0.0001f)
+                return new Vector3(desired.x, hit.position.y, desired.z) - center;
+        }
+        return Vector3.zero;
     }
 
     /// <summary>풀 반환 시 이번 생성에만 적용한 Defense 표식과 경로 설정을 제거합니다.</summary>
@@ -1110,6 +1147,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         RestoreDefenseApproachSettings();
         ReleaseDefenseAttackPoint();
         m_isDefenseSpawn = false;
+        SetLinkTraversalMode();
         m_defenseWaypoints.Clear();
         m_defenseTargetPosition = null;
         m_defenseObjective = null;
@@ -1331,6 +1369,16 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         // 잠금은 풀렸지만 이탈 블렌드가 남아 있으면 위치는 아직 루트 모션이 쥐고 있습니다.
         // 판단은 이미 재개된 상태이므로 아래 Tick은 그대로 돌립니다.
         UpdateStaggerHandover();
+
+        if (TryTraverseDefenseLink())
+        {
+            if (!m_tutorialTargetMode)
+            {
+                targetSensor?.UpdatePerception();
+            }
+
+            return;
+        }
 
         // 튜토리얼 과녁은 감지·추적·공격 판단을 하지 않고 시킨 이동만 합니다. 피격 경직과 넉백은 위에서 그대로 처리합니다.
         if (m_tutorialTargetMode)
@@ -1722,6 +1770,10 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         }
 
         Vector3 velocity = m_staggerRootMotionActive ? Vector3.zero : agent.velocity;
+        if (TryGetDefenseLinkEnd(out Vector3 end))
+        {
+            velocity = (end - agent.transform.position).normalized * (agent.speed * m_defenseLinkSpeedScale);
+        }
 
         float speed = velocity.magnitude;
 
@@ -2281,9 +2333,76 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         return forceWalk ? wanderSpeed : (AlwaysRun ? chaseSpeed : fallbackSpeed);
     }
 
+    private void SetLinkTraversalMode()
+    {
+        m_traversingDefenseLink = false;
+        m_defenseLinkApproachSpeed = 0f;
+        if (agent != null && m_hasBaseAgentMotion)
+        {
+            agent.autoTraverseOffMeshLink = !IsDefenseEnemy && m_baseAutoTraverseOffMeshLink;
+        }
+    }
+
+    private bool TryGetDefenseLinkEnd(out Vector3 end)
+    {
+        end = default;
+        if (!IsDefenseEnemy || agent == null || !agent.enabled || !agent.updatePosition
+            || agent.autoTraverseOffMeshLink || !agent.isOnNavMesh || agent.isStopped || !agent.isOnOffMeshLink)
+        {
+            return false;
+        }
+
+        OffMeshLinkData link = agent.currentOffMeshLinkData;
+        if (!link.valid)
+        {
+            return false;
+        }
+
+        end = link.endPos + Vector3.up * agent.baseOffset;
+        return true;
+    }
+
+    private bool TryTraverseDefenseLink()
+    {
+        if (!TryGetDefenseLinkEnd(out Vector3 end))
+        {
+            m_traversingDefenseLink = false;
+            if (IsDefenseEnemy && agent != null && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink)
+            {
+                m_defenseLinkApproachSpeed = agent.velocity.magnitude;
+            }
+
+            return false;
+        }
+
+        if (!m_traversingDefenseLink)
+        {
+            // Agent가 링크에 접근한 프레임에는 수동 이동을 더하지 않습니다.
+            m_defenseLinkSpeedScale = m_defenseLinkApproachSpeed > 0.05f && agent.speed > 0f
+                ? Mathf.Clamp01(m_defenseLinkApproachSpeed / agent.speed)
+                : 1f;
+            m_traversingDefenseLink = true;
+            return true;
+        }
+
+        // 링크 길이에 상관없이 현재 이동 속도만큼 전진합니다.
+        Transform agentTransform = agent.transform;
+        float distance = agent.speed * m_defenseLinkSpeedScale * Time.deltaTime;
+        agentTransform.position = Vector3.MoveTowards(agentTransform.position, end, distance);
+        if (agentTransform.position == end)
+        {
+            agent.CompleteOffMeshLink();
+            m_traversingDefenseLink = false;
+            m_defenseLinkApproachSpeed = 0f;
+        }
+
+        return true;
+    }
+
     /// <summary>이번 생성의 방어전 경로 진행도를 처음으로 되돌리고 첫 목적지를 준비합니다.</summary>
     private void RestartDefenseNavigation()
     {
+        SetLinkTraversalMode();
         m_defenseWaypointIndex = 0;
         m_defenseNavigationActive = IsDefenseEnemy
             && (m_defenseWaypoints.Count > 0
@@ -2298,11 +2417,11 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         }
 
         agent.speed = CurrentMoveSpeed;
-        if (ShouldFollowDefenseWaypoints() && m_defenseWaypoints.Count > 0 && m_defenseWaypoints[0] != null)
+        if (ShouldFollowDefenseWaypoints() && m_defenseWaypoints.Count > 0 && m_defenseWaypoints[0].anchor != null)
         {
-            Transform waypoint = m_defenseWaypoints[0];
+            var (waypoint, offset) = m_defenseWaypoints[0];
             MoveToDefenseDestination(
-                waypoint.position,
+                waypoint.position + offset,
                 DefenseDestinationKind.Waypoint,
                 waypoint,
                 false);
@@ -2346,14 +2465,15 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
 
         while (ShouldFollowDefenseWaypoints() && m_defenseWaypointIndex < m_defenseWaypoints.Count)
         {
-            Transform waypoint = m_defenseWaypoints[m_defenseWaypointIndex];
+            var (waypoint, offset) = m_defenseWaypoints[m_defenseWaypointIndex];
             if (waypoint == null)
             {
                 m_defenseWaypointIndex++;
                 continue;
             }
 
-            if (HasReachedDefensePosition(waypoint.position))
+            Vector3 destination = waypoint.position + offset;
+            if (HasReachedDefensePosition(destination))
             {
                 m_defenseWaypointIndex++;
                 ResetDefenseDestinationTracking(true);
@@ -2361,7 +2481,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
             }
 
             MoveToDefenseDestination(
-                waypoint.position,
+                destination,
                 DefenseDestinationKind.Waypoint,
                 waypoint,
                 false);
@@ -2796,18 +2916,19 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     private bool TryFindReachableDefenseDestination(Vector3 destination, out Vector3 reachableDestination)
     {
         reachableDestination = destination;
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh
-            || !NavMesh.SamplePosition(
-                destination,
-                out NavMeshHit hit,
-                DefensePathRecoverySampleRadius,
-                agent.areaMask))
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return false;
+        }
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, DefensePathRecoverySampleRadius, filter))
         {
             return false;
         }
 
         NavMeshPath recoveryPath = new NavMeshPath();
-        if (!NavMesh.CalculatePath(transform.position, hit.position, agent.areaMask, recoveryPath)
+        if (!NavMesh.CalculatePath(transform.position, hit.position, filter, recoveryPath)
             || recoveryPath.status != NavMeshPathStatus.PathComplete)
         {
             return false;
@@ -3161,7 +3282,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
             m_defenseSquadTargetPath = new NavMeshPath();
         }
 
-        if (!NavMesh.CalculatePath(transform.position, destination, agent.areaMask, m_defenseSquadTargetPath)
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.CalculatePath(transform.position, destination, filter, m_defenseSquadTargetPath)
             || m_defenseSquadTargetPath.status != NavMeshPathStatus.PathComplete)
         {
             return false;
@@ -3420,6 +3542,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         {
             m_baseAcceleration = agent.acceleration;
             m_baseAngularSpeed = agent.angularSpeed;
+            m_baseAutoTraverseOffMeshLink = agent.autoTraverseOffMeshLink;
             m_hasBaseAgentMotion = true;
         }
 
