@@ -120,6 +120,8 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
     /// <summary>설정 화면 이미지 묶음입니다. Build 전에 넣어야 하고, 비어 있으면 단색으로 그립니다.</summary>
     public GameplaySettingsTheme Theme { get; set; }
 
+    internal SettingsMenuText MenuText { get; set; } = new();
+
     /// <summary>캐릭터별 조준선 편집 화면을 만듭니다.</summary>
     public void Build(RectTransform parent, TMP_FontAsset regularFont, TMP_FontAsset boldFont)
     {
@@ -217,7 +219,7 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
         if (!throwableMode)
         {
             CreateSectionTitle(parent, 371f, 160f, "캐릭터 조준선");
-            CreateText("Notice", parent, new Vector2(627f, -184f), new Vector2(600f, 15f),
+            CreateText("Notice", parent, new Vector2(653f, -184f), new Vector2(720f, 15f),
                 "캐릭터마다 따로 저장되며, 조작 캐릭터를 바꾸면 그 캐릭터의 조준선으로 바뀝니다.", 15f,
                 TextAlignmentOptions.Left, m_regularFont);
             CreateText("Character Label", parent, new Vector2(393f, -216f), new Vector2(200f, 30f),
@@ -703,9 +705,9 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
         for (int i = 0; i < m_characters.Count; i++)
         {
             int index = i;
-            // Figma Select Charcter: 115x39 버튼을 139px 간격으로 놓습니다.
-            Button button = CreateButton($"Character {m_characters[i].Key}", m_characterRow, new Vector2(139f * i, 0f),
-                new Vector2(115f, 39f), m_characters[i].Value, 25f, IdleColor);
+            // 영문 캐릭터 이름도 같은 글자 크기로 표시할 수 있는 너비입니다.
+            Button button = CreateButton($"Character {m_characters[i].Key}", m_characterRow, new Vector2(176f * i, 0f),
+                new Vector2(160f, 39f), m_characters[i].Value, 25f, IdleColor);
             button.onClick.AddListener(() => SelectCharacter(index));
             m_characterButtonImages.Add(button.GetComponent<Image>());
         }
@@ -856,9 +858,10 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
             return;
         }
 
-        m_previewProfileLabel.text = m_isThrowableMode
+        string profile = m_isThrowableMode
             ? "모든 캐릭터 공용"
             : m_selectedCharacterIndex < m_characters.Count ? m_characters[m_selectedCharacterIndex].Value : string.Empty;
+        m_previewProfileLabel.text = MenuText.Translate(profile);
 
         // 저장·되돌리기는 화면이 꺼져 있을 때도 값을 새로 그립니다. 그때 복제본을 만들면 OnDisable이 다시 오지 않아 남으므로 만들지 않습니다.
         CrosshairSettingsService service = CrosshairSettingsService.Instance;
@@ -892,7 +895,7 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
             clone.SetSpread(0f, SpreadDistribution.Gaussian, 3f, 60f, true);
         });
 
-        m_previewZoomLabel.text = !drawn
+        string zoomHelp = !drawn
             ? string.Empty
             : m_isThrowableMode
                 ? "게임 화면과 같은 크기입니다."
@@ -901,6 +904,7 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
                     : ads
                         ? "게임 화면과 같은 크기입니다. 조준 중에는 항상 이 모습입니다."
                         : "게임 화면과 같은 크기입니다. 비조준 중에는 항상 이 모습입니다.";
+        m_previewZoomLabel.text = MenuText.Translate(zoomHelp);
     }
 
     /// <summary>편집 줄의 슬라이더입니다. Figma Setting Gauge(408x26.65)를 이름 오른쪽(x 240)에 세로 가운데로 둡니다.</summary>
@@ -1009,7 +1013,7 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
         return text;
     }
 
-    private static TextMeshProUGUI CreateStretchText(string name, Transform parent, string value, float fontSize,
+    private TextMeshProUGUI CreateStretchText(string name, Transform parent, string value, float fontSize,
         TextAlignmentOptions alignment, TMP_FontAsset font)
     {
         GameObject textObject = CreateStretchObject(name, parent);
@@ -1018,10 +1022,10 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
         return text;
     }
 
-    private static void ConfigureText(TextMeshProUGUI text, string value, float fontSize, TextAlignmentOptions alignment,
+    private void ConfigureText(TextMeshProUGUI text, string value, float fontSize, TextAlignmentOptions alignment,
         TMP_FontAsset font, Color color)
     {
-        text.text = value;
+        MenuText.Bind(text, value);
         text.font = font;
         text.fontSize = fontSize;
         text.color = color;

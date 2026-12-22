@@ -190,9 +190,10 @@ public sealed class LoadingSceneController : MonoBehaviour
 
         string shown = new string('.', m_dotCount);
         string hidden = new string('.', m_maxDotCount - m_dotCount);
+        string label = GameplayTextLocalization.Translate(m_baseLabel);
         m_loadingLabel.text = hidden.Length > 0
-            ? $"{m_baseLabel}{shown}<alpha=#00>{hidden}"
-            : m_baseLabel + shown;
+            ? $"{label}{shown}<alpha=#00>{hidden}"
+            : label + shown;
     }
 
     private void OnDestroy()
@@ -205,7 +206,7 @@ public sealed class LoadingSceneController : MonoBehaviour
         float shownAt = Time.realtimeSinceStartup;
         ApplyProgress(0.0f);
 
-        string sceneName = SceneTransitionController.TakePendingSceneName();
+        string sceneName = SceneTransitionController.TakePendingSceneName(out var newGame);
         if (string.IsNullOrWhiteSpace(sceneName))
         {
             sceneName = m_fallbackSceneName;
@@ -224,8 +225,28 @@ public sealed class LoadingSceneController : MonoBehaviour
         yield return Resources.UnloadUnusedAssets();
         System.GC.Collect();
 
+        if (newGame.HasValue)
+        {
+            if (GameManager.Instance == null || GameDataManager.Instance == null)
+            {
+                yield return EnsureGameManagers();
+            }
+
+            if (GameManager.Instance == null || GameDataManager.Instance == null
+                || !MainSceneSaveManager.StartNewGame(newGame.Value.Settings, newGame.Value.Difficulty))
+            {
+                Debug.LogError("[LoadingSceneController] New game initialization failed.", this);
+                if (!Application.CanStreamedLevelBeLoaded(m_fallbackSceneName))
+                {
+                    yield break;
+                }
+
+                sceneName = m_fallbackSceneName;
+            }
+        }
+
         PersistLoadingSceneRoots();
-        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        AsyncOperation operation = SceneTransitionController.LoadTargetAsync(sceneName, LoadSceneMode.Single);
         if (operation == null)
         {
             Debug.LogError($"[LoadingSceneController] 씬 '{sceneName}' 로드를 시작하지 못했습니다.", this);
@@ -268,6 +289,46 @@ public sealed class LoadingSceneController : MonoBehaviour
 
         RestoreGameTime();
         DestroyLoadingSceneRoots();
+    }
+
+    private static IEnumerator EnsureGameManagers()
+    {
+        string bootstrapName = DemoTitleReset.BootSceneName;
+        if (!Application.CanStreamedLevelBeLoaded(bootstrapName))
+        {
+            yield break;
+        }
+
+        Scene bootstrapScene = default;
+        void OnBootstrapLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Additive || scene.name != bootstrapName)
+            {
+                return;
+            }
+
+            bootstrapScene = scene;
+            // The manager root has moved to DontDestroyOnLoad in Awake. Suppress the boot UI before Start.
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                root.SetActive(false);
+            }
+        }
+
+        SceneManager.sceneLoaded += OnBootstrapLoaded;
+        try
+        {
+            yield return SceneTransitionController.LoadTargetAsync(bootstrapName, LoadSceneMode.Additive);
+        }
+        finally
+        {
+            SceneManager.sceneLoaded -= OnBootstrapLoaded;
+        }
+
+        if (bootstrapScene.IsValid() && bootstrapScene.isLoaded)
+        {
+            yield return SceneManager.UnloadSceneAsync(bootstrapScene);
+        }
     }
 
     private void PersistLoadingSceneRoots()

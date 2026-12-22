@@ -246,7 +246,7 @@ public sealed class LoadingOverlay : MonoBehaviour
         // 오버레이가 최소 한 프레임 렌더링된 뒤 실제 로드를 시작합니다.
         yield return null;
 
-        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        AsyncOperation operation = SceneTransitionController.LoadTargetAsync(sceneName, LoadSceneMode.Single);
         if (operation == null)
         {
             Debug.LogError($"[LoadingOverlay] 씬 '{sceneName}' 로드를 시작하지 못했습니다.", this);

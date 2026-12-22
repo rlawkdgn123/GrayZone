@@ -1,6 +1,12 @@
 using System;
 using System.Collections.Generic;
 
+public enum SettingsLanguage
+{
+    Korean = 0,
+    English = 1,
+}
+
 [Serializable]
 public class SettingData
 {
@@ -59,6 +65,8 @@ public class SettingData
         public bool aimToggleEnabled;
         // 켜면 '타이틀로 돌아가기' 때마다 설정과 진행을 처음 상태로 되돌립니다(데모 시연용). 이 값이 없던 파일은 false로 읽습니다.
         public bool demoResetOnTitle;
+        // 이전 설정 파일에는 이 값이 없으므로 한국어(0)로 읽습니다.
+        public SettingsLanguage language;
     }
 
     /// <summary>
