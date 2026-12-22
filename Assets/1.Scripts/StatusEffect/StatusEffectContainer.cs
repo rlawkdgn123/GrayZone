@@ -793,9 +793,24 @@ public sealed class StatusEffectContainer : MonoBehaviour
 
         Transform instanceTransform = instance.transform;
         instanceTransform.SetParent(ResolveEffectAnchor(), false);
-        instanceTransform.localPosition = visual.LocalPosition;
+        Vector3 localPosition = visual.LocalPosition;
+        Vector3 localScaleMultiplier = Vector3.one;
+        StatusEffectVisualPlacementOverride placementOverride =
+            GetComponent<StatusEffectVisualPlacementOverride>();
+        if (placementOverride != null &&
+            placementOverride.TryGetPlacement(
+                visual,
+                out Vector3 positionOffset,
+                out localScaleMultiplier))
+        {
+            localPosition += positionOffset;
+        }
+
+        instanceTransform.localPosition = localPosition;
         instanceTransform.localRotation = visual.LocalRotation;
-        instanceTransform.localScale = Vector3.Scale(prefab.transform.localScale, visual.LocalScaleMultiplier);
+        instanceTransform.localScale = Vector3.Scale(
+            Vector3.Scale(prefab.transform.localScale, visual.LocalScaleMultiplier),
+            localScaleMultiplier);
         instance.SetActive(true);
         FeedbackPlaybackUtility.RestartPlayback(instance);
         return instance;

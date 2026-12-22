@@ -21,7 +21,8 @@ public static class StatusEffectSetupUtility
         Material placeholderMaterial = GetOrCreatePlaceholderParticleMaterial();
 
         StatusEffectVisualSO burningVisual = CreateVisual(
-            "Burning", new Color(1.0f, 0.24f, 0.02f, 0.9f), true, 1.0f, placeholderMaterial);
+            "Burning", new Color(1.0f, 0.24f, 0.02f, 0.9f), true, 1.0f, placeholderMaterial,
+            AssetDatabase.LoadAssetAtPath<GameObject>(VisualPrefabFolder + "/BurningBody.prefab"));
         StatusEffectVisualSO hasteVisual = CreateVisual(
             "NarinHaste", new Color(0.1f, 0.75f, 1.0f, 0.8f), true, 1.0f, placeholderMaterial);
         StatusEffectVisualSO healVisual = CreateVisual(
@@ -123,18 +124,19 @@ public static class StatusEffectSetupUtility
         Color color,
         bool loop,
         float oneShotLifetime,
-        Material placeholderMaterial)
+        Material placeholderMaterial,
+        GameObject authoredPrefab = null)
     {
         string prefabPath = VisualPrefabFolder + "/Placeholder_" + assetName + ".prefab";
-        GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+        GameObject prefab = authoredPrefab;
         if (prefab == null)
         {
-            prefab = CreatePlaceholderParticlePrefab(
-                prefabPath, assetName, color, loop, placeholderMaterial);
-        }
+            prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab == null)
+                prefab = CreatePlaceholderParticlePrefab(prefabPath, assetName, color, loop, placeholderMaterial);
 
-        ConfigurePlaceholderParticlePrefab(
-            prefabPath, color, loop, placeholderMaterial);
+            ConfigurePlaceholderParticlePrefab(prefabPath, color, loop, placeholderMaterial);
+        }
 
         string assetPath = VisualFolder + "/" + assetName + ".asset";
         StatusEffectVisualSO visual = AssetDatabase.LoadAssetAtPath<StatusEffectVisualSO>(assetPath);

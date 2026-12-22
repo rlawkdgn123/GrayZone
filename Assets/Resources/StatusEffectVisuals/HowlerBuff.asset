@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c6a79edfe6adb74db91a3950ead6b38, type: 3}
   m_Name: HowlerBuff
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisualSO
-  m_prefab: {fileID: 1572211912639582801, guid: d847e7f2eb1249d4da4912a89debb211, type: 3}
+  m_prefab: {fileID: 7943521791021217719, guid: 8983807c473cdcb40be91ff47bf091ef, type: 3}
   m_localPosition: {x: 0, y: -0.3, z: 0}
   m_localEulerAngles: {x: 0, y: 0, z: 0}
-  m_localScaleMultiplier: {x: 0.25, y: 0.25, z: 0.25}
+  m_localScaleMultiplier: {x: 0.33333334, y: 0.16666667, z: 0.33333334}
   m_oneShotLifetime: 1
   m_restartOnStatusRefresh: 0
   m_applyModelTint: 0
