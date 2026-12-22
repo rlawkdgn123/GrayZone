@@ -959,7 +959,7 @@ PrefabInstance:
     - target: {fileID: 8366585892774696617, guid: 0701b3fcc8aebb94d8053c9ba86d132a, type: 3}
       propertyPath: m_balanceSO
       value: 
-      objectReference: {fileID: 11400000, guid: 79421e9565ae4bfbae970dbcb5176c96, type: 2}
+      objectReference: {fileID: 11400000, guid: 5b4d5cf4eb6042a28b2a24d11d2bf50d, type: 2}
     - target: {fileID: 8366585892774696617, guid: 0701b3fcc8aebb94d8053c9ba86d132a, type: 3}
       propertyPath: m_debugLogSpread
       value: 0
@@ -1218,7 +1218,7 @@ PrefabInstance:
     - target: {fileID: 4693724506572384012, guid: 9bbd33130544b784c9cfb9d88e5ae0dc, type: 3}
       propertyPath: m_balanceSO
       value: 
-      objectReference: {fileID: 11400000, guid: 79421e9565ae4bfbae970dbcb5176c96, type: 2}
+      objectReference: {fileID: 11400000, guid: 5b4d5cf4eb6042a28b2a24d11d2bf50d, type: 2}
     - target: {fileID: 4693724506572384012, guid: 9bbd33130544b784c9cfb9d88e5ae0dc, type: 3}
       propertyPath: m_recoilRoll
       value: 1

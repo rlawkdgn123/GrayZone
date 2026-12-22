@@ -409,6 +409,12 @@ public class CrosshairController : MonoBehaviour
     [Tooltip("히트마커 중앙 공간(픽셀)입니다. 중심에서 각 삼각형이 시작되기까지의 빈 간격입니다.")]
     [SerializeField] private float m_hitMarkerCenterGapPixels = 8.0f;
 
+    [Tooltip("명중 직후 네 조각이 기본 간격보다 바깥에서 출발하는 거리입니다. 0이면 이동하지 않습니다.")]
+    [Min(0f)] [SerializeField] private float m_hitMarkerTravelPixels = 14f;
+
+    [Tooltip("명중 마커가 기본 간격까지 모이는 시간(초)입니다.")]
+    [Min(0f)] [SerializeField] private float m_hitMarkerTravelDuration = 0.065f;
+
     [FormerlySerializedAs("m_hitMarkerThicknessPixels")]
     [Tooltip("히트마커 각 삼각형의 밑변 길이(픽셀)입니다. 바깥 꼭짓점 반대편, 중심 쪽 두 꼭짓점 사이 변의 길이입니다. 클수록 삼각형이 넓어집니다.")]
     [SerializeField] private float m_hitMarkerBaseLengthPixels = 12.0f;
@@ -428,6 +434,17 @@ public class CrosshairController : MonoBehaviour
     [SerializeField] private float m_hitMarkerRollRandomRangeDegrees = 10.0f;
 
     [EndIf]
+
+    [Header("Kill Marker")]
+    [SerializeField] private bool m_useKillMarker;
+    [SerializeField] private Color m_killMarkerColor = new Color32(255, 64, 49, 255);
+    [Min(0f)] [SerializeField] private float m_killMarkerLengthPixels = 44f;
+    [Min(0f)] [SerializeField] private float m_killMarkerBasePixels = 10f;
+    [Tooltip("처치 마커가 모인 뒤 중심에서 각 삼각형 밑변까지의 거리입니다.")]
+    [Min(0f)] [SerializeField] private float m_killMarkerCenterGapPixels = 16f;
+    [Min(0f)] [SerializeField] private float m_killMarkerTravelPixels = 24f;
+    [Min(0f)] [SerializeField] private float m_killMarkerHoldDuration = 0.16f;
+    [Min(0f)] [SerializeField] private float m_killMarkerFadeDuration = 0.04f;
 
     [Header("Kill Skull")]
     [Tooltip("켜면 적을 처치했을 때 중앙에 해골이 떴다가 페이드아웃됩니다. 지금은 처치 펄스로 대신해 꺼 두었습니다.")]
@@ -565,6 +582,19 @@ public class CrosshairController : MonoBehaviour
     private int m_specialAmmoGaugeRoundCount;
     private Color m_hitMarkerActiveColor;
     private float m_hitMarkerTimer;
+    private bool m_isKillMarker;
+    private int m_lastKillMarkerFrame = -1;
+    private float ActiveMarkerFade => m_isKillMarker ? m_killMarkerFadeDuration : m_hitMarkerFadeDuration;
+    private float ActiveMarkerDuration => Mathf.Max(0.0001f, ActiveMarkerFade + (m_isKillMarker ? m_killMarkerHoldDuration : 0f));
+    private float ActiveMarkerTravel => m_isKillMarker ? m_killMarkerTravelPixels : m_hitMarkerTravelPixels;
+    private float ActiveMarkerBase => m_isKillMarker ? m_killMarkerBasePixels : m_hitMarkerBaseLengthPixels;
+    private float ActiveMarkerGap => Mathf.Max(0f, m_isKillMarker ? m_killMarkerCenterGapPixels : m_hitMarkerCenterGapPixels);
+
+    private static readonly Vector2[] HitMarkerDiagonals =
+    {
+        new Vector2(-1f, -1f).normalized, new Vector2(1f, -1f).normalized,
+        new Vector2(-1f, 1f).normalized, new Vector2(1f, 1f).normalized
+    };
 
     /// <summary>이번 히트마커에 적용 중인 Z축 회전 각도(도)입니다. 명중마다 새로 뽑습니다.</summary>
     private float m_hitMarkerRollDegrees;
@@ -789,9 +819,11 @@ public class CrosshairController : MonoBehaviour
             return;
         }
 
+        bool wasMoving = ActiveMarkerDuration - m_hitMarkerTimer < m_hitMarkerTravelDuration && ActiveMarkerTravel > 0f;
         m_hitMarkerTimer = Mathf.Max(0.0f, m_hitMarkerTimer - Time.deltaTime);
-        float duration = Mathf.Max(0.0001f, m_hitMarkerFadeDuration);
-        float alpha = Mathf.Clamp01(m_hitMarkerTimer / duration);
+        if (wasMoving)
+            m_hitMarkerElement.MarkDirtyRepaint();
+        float alpha = Mathf.Clamp01(m_hitMarkerTimer / Mathf.Max(0.0001f, ActiveMarkerFade));
         m_hitMarkerElement.style.opacity = alpha;
 
         if (m_hitMarkerTimer <= 0.0f)
@@ -2733,7 +2765,7 @@ public class CrosshairController : MonoBehaviour
 
         // 중심에서 삼각형 바깥 끝(gap+length)에 밑변 절반 길이까지 감싸도록 여유를 둔 정사각형 요소.
         // 길이가 피해량에 따라 달라지므로 요소 크기도 이번 길이에 맞춰 잡아야 큰 마커가 잘리지 않습니다.
-        float half = m_hitMarkerCenterGapPixels + activeLength + m_hitMarkerBaseLengthPixels;
+        float half = ActiveMarkerGap + Mathf.Max(0f, ActiveMarkerTravel) + activeLength + ActiveMarkerBase;
         float size = half * 2.0f;
         float position = center - half;
 
@@ -2817,6 +2849,18 @@ public class CrosshairController : MonoBehaviour
         return !Application.isPlaying && m_editModePreview && m_previewHitFeedback;
     }
 
+    private float ResolveHitMarkerGap()
+    {
+        float gap = ActiveMarkerGap;
+        float travelTime = Mathf.Min(m_hitMarkerTravelDuration, ActiveMarkerDuration);
+        if (travelTime <= 0f || m_hitMarkerTimer <= 0f || IsHitFeedbackPreview())
+            return gap;
+
+        float elapsed = ActiveMarkerDuration - m_hitMarkerTimer;
+        float remaining = 1f - Mathf.Clamp01(elapsed / travelTime);
+        return gap + Mathf.Max(0f, ActiveMarkerTravel) * remaining * remaining;
+    }
+
     /// <summary>
     /// 히트마커 4개 삼각형을 Painter2D로 그립니다. 각 삼각형은 바깥 쪽이 뾰족하고 중심 쪽 밑변이 넓은 X자 형태입니다.
     /// </summary>
@@ -2829,9 +2873,9 @@ public class CrosshairController : MonoBehaviour
         VisualElement element = context.visualElement;
         float width = element.resolvedStyle.width;
         float height = element.resolvedStyle.height;
-        float gap = Mathf.Max(0.0f, m_hitMarkerCenterGapPixels);
+        float gap = ResolveHitMarkerGap();
         float length = Mathf.Max(0.0f, ResolveActiveHitMarkerLengthPixels());
-        float halfBase = Mathf.Max(0.0f, m_hitMarkerBaseLengthPixels) * 0.5f;
+        float halfBase = Mathf.Max(0.0f, ActiveMarkerBase) * 0.5f;
         if (length <= 0.0f || width <= 0.0f || height <= 0.0f)
         {
             return;
@@ -2842,17 +2886,8 @@ public class CrosshairController : MonoBehaviour
         painter.fillColor = m_hitMarkerActiveColor;
 
         // 네 대각선(↖ ↗ ↙ ↘) 방향으로 삼각형을 배치합니다.
-        Vector2[] diagonals =
+        foreach (Vector2 dir in HitMarkerDiagonals)
         {
-            new Vector2(-1.0f, -1.0f),
-            new Vector2(1.0f, -1.0f),
-            new Vector2(-1.0f, 1.0f),
-            new Vector2(1.0f, 1.0f),
-        };
-
-        foreach (Vector2 raw in diagonals)
-        {
-            Vector2 dir = raw.normalized;
             Vector2 perp = new Vector2(-dir.y, dir.x);
             Vector2 apex = markerCenter + dir * (gap + length);      // 바깥 쪽 뾰족한 끝
             Vector2 inner = markerCenter + dir * gap;                // 중심 쪽 밑변 중심
@@ -2887,21 +2922,33 @@ public class CrosshairController : MonoBehaviour
     /// 그래서 피해량을 넘기지 않는 기존 호출도 예전과 같은 크기로 동작합니다.
     /// </remarks>
     public void ShowHitMarker(bool headshot, int damage)
+        => ShowHitMarker(headshot, damage, false);
+
+    public void ShowHitMarker(bool headshot, int damage, bool killed)
     {
+        if (killed)
+            PlayKillExtras();
+
         if (!m_showHitMarker || !CacheVisualElements() || m_hitMarkerElement == null)
         {
             return;
         }
 
-        m_hitMarkerActiveLengthPixels = ResolveHitMarkerLengthPixels(damage);
-        m_hitMarkerActiveColor = headshot ? m_hitMarkerColorHead : m_hitMarkerColorBody;
+        // 같은 프레임의 다른 산탄 명중이 처치 표시를 지우지 않도록 합니다.
+        if (!killed && m_lastKillMarkerFrame == Time.frameCount)
+            return;
+        m_isKillMarker = killed && m_useKillMarker;
+        if (m_isKillMarker)
+            m_lastKillMarkerFrame = Time.frameCount;
+        m_hitMarkerActiveLengthPixels = m_isKillMarker ? m_killMarkerLengthPixels : ResolveHitMarkerLengthPixels(damage);
+        m_hitMarkerActiveColor = m_isKillMarker ? m_killMarkerColor : headshot ? m_hitMarkerColorHead : m_hitMarkerColorBody;
 
         // 발마다 기준 각도에서 ±범위만큼 새로 뽑습니다. 같은 그림이 반복되지 않게 해 타격감을 살립니다.
         // 꺼져 있으면 기준 각도만 씁니다(기준 각도 자체는 토글과 무관하게 유지).
-        float range = m_enableHitMarkerRandomRoll ? Mathf.Max(0.0f, m_hitMarkerRollRandomRangeDegrees) : 0.0f;
+        float range = !m_isKillMarker && m_enableHitMarkerRandomRoll ? Mathf.Max(0.0f, m_hitMarkerRollRandomRangeDegrees) : 0.0f;
         m_hitMarkerRollDegrees = m_hitMarkerRollBaseDegrees + (range > 0.0f ? Random.Range(-range, range) : 0.0f);
 
-        m_hitMarkerTimer = Mathf.Max(0.0001f, m_hitMarkerFadeDuration);
+        m_hitMarkerTimer = ActiveMarkerDuration;
         m_hitMarkerElement.style.display = DisplayStyle.Flex;
         m_hitMarkerElement.style.opacity = 1.0f;
         LayoutHitMarker(0.0f);
@@ -2915,6 +2962,9 @@ public class CrosshairController : MonoBehaviour
     /// 연속 처치면 펄스를 처음부터 다시 시작합니다. 겹쳐 더하면 연속 킬마다 팔이 계속 멀어지기 때문입니다.
     /// </remarks>
     public void ShowKill()
+        => ShowHitMarker(false, 0, true);
+
+    private void PlayKillExtras()
     {
         if (m_enableKillPulse && m_killPulseAmplitudePixels > 0.0f && m_killPulseDuration > 0.0f)
         {

@@ -1319,12 +1319,7 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
         }
 
         // 피해량을 함께 넘겨 히트마커 길이가 타격 크기를 반영하게 합니다.
-        m_crosshairController.ShowHitMarker(feedback.Headshot, Mathf.CeilToInt(feedback.Damage));
-
-        if (feedback.Killed)
-        {
-            m_crosshairController.ShowKill();
-        }
+        m_crosshairController.ShowHitMarker(feedback.Headshot, Mathf.CeilToInt(feedback.Damage), feedback.Killed);
     }
 
     /// <summary>

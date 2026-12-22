@@ -19,7 +19,7 @@ MonoBehaviour:
   Gun_m_fireMode: 0
   Gun_m_reloadTime: 1.3335
   Gun_m_reloadMode: 0
-  Gun_m_hitscanDamage: 7
+  Gun_m_hitscanDamage: 8
   Gun_m_allowHeadshot: 1
   Gun_m_headshotDamageMultiplier: 2
   Gun_m_hitscanRange: 100
@@ -62,13 +62,13 @@ MonoBehaviour:
     m_steps:
     - m_maxDistance: 30
       m_damageMultiplier: 1
-      m_flatDamage: 7
+      m_flatDamage: 8
     - m_maxDistance: 60
-      m_damageMultiplier: 0.71428573
-      m_flatDamage: 5
+      m_damageMultiplier: 0.75
+      m_flatDamage: 6
     - m_maxDistance: 100
-      m_damageMultiplier: 0.42857143
-      m_flatDamage: 3
+      m_damageMultiplier: 0.5
+      m_flatDamage: 4
   Gun_m_penetration:
     m_unlimited: 0
     m_maxPenetrations: 0
