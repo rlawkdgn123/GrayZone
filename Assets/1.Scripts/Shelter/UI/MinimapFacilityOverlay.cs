@@ -96,7 +96,10 @@ public class MinimapFacilityOverlay : MonoBehaviour
         ApplyLevel(state != null ? state.UpgradeLevel : 0);
 
         if (hideWhenLocked && state != null && !state.IsUnlocked)
+        {
             image.enabled = false;
+            GetComponent<ShelterImageCaption>()?.RefreshCaption();
+        }
     }
 
     /// <summary>
@@ -126,6 +129,7 @@ public class MinimapFacilityOverlay : MonoBehaviour
 
         image.sprite = visual.sprite;
         image.enabled = visual.sprite != null;
+        GetComponent<ShelterImageCaption>()?.RefreshCaption();
     }
 
     /// <summary>

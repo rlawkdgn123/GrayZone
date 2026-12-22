@@ -79,7 +79,9 @@ public sealed class ManufacturingRecipeListItemView : MonoBehaviour
                 : $"{recipe.DisplayName}\nLv.{recipe.RequiredFacilityLevel}";
         }
 
-        BindMaterial(recipe);
+        int? unitCost = ManufacturingManager.GetFirstMaterialUnitCost(recipe);
+        if (m_needCountText != null)
+            m_needCountText.text = unitCost?.ToString() ?? string.Empty;
 
         bool isLocked = !isSelectable;
         if (m_requiredFacilityLevelText != null)
@@ -94,7 +96,7 @@ public sealed class ManufacturingRecipeListItemView : MonoBehaviour
 
         // 비잠금: Icon / Material / x / NeedCount, 잠금: Level / Text (TMP) / lockImage. ItemName은 항상 표시합니다.
         SetIconVisible(!isLocked);
-        SetMaterialVisible(!isLocked);
+        SetMaterialVisible(!isLocked && unitCost.HasValue);
 
         if (m_lockImage != null)
             m_lockImage.SetActive(isLocked);
@@ -107,6 +109,7 @@ public sealed class ManufacturingRecipeListItemView : MonoBehaviour
             m_button.onClick.RemoveListener(HandleClick);
             m_button.onClick.AddListener(HandleClick);
             m_button.interactable = isSelectable;
+            FacilityButtonHover.BindCard(m_button);
         }
     }
 
@@ -155,23 +158,6 @@ public sealed class ManufacturingRecipeListItemView : MonoBehaviour
         gameObject.SetActive(false);
     }
 
-    /// <summary>
-    /// 레시피의 첫 번째 재료의 1회 제작 필요량을 표시합니다.
-    /// 현재 레시피는 재료 1종만 사용하므로 행에는 대표 재료 하나만 노출합니다.
-    /// </summary>
-    private void BindMaterial(ManufacturingRecipeDefinition recipe)
-    {
-        IReadOnlyList<ManufacturingMaterialCost> costs = recipe.UnitCosts;
-        if (costs == null || costs.Count == 0 || costs[0] == null)
-        {
-            ClearMaterial();
-            return;
-        }
-
-        if (m_needCountText != null)
-            m_needCountText.text = costs[0].Amount.ToString();
-    }
-
     private void ClearMaterial()
     {
         if (m_needCountText != null)
@@ -218,6 +204,9 @@ public sealed class ManufacturingRecipeListItemView : MonoBehaviour
 
     private void CacheReferences()
     {
+        if (m_selectedRoot == null)
+            m_selectedRoot = transform.Find("Selected")?.gameObject;
+
         if (m_button == null)
             m_button = GetComponentInChildren<Button>(true);
 

@@ -8,4 +8,6 @@ public enum ShelterFlowState
     WaitingForFirstDefenseResult = 4,
     GuideToMedical = 5,
     Completed = 6,
+    GuideToManufacturingAfterMedical = 7,
+    GuideToOperationAfterMedical = 8,
 }

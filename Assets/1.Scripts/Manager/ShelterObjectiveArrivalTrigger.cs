@@ -65,7 +65,7 @@ public sealed class ShelterObjectiveArrivalTrigger : MonoBehaviour
                 m_flowController.NotifyOperationFacilityReached();
                 break;
 
-            // 의료 시설 안내는 도착이 아니라 환자 완치(ShelterFlowController.NotifyFirstPatientHealed)로 끝납니다.
+            // 의료 시설 안내는 NPC 대화가 끝날 때 종료됩니다.
             // 직렬화 값 호환을 위해 항목은 남겨 두고 도착만으로는 아무것도 하지 않습니다.
             case ObjectiveStep.MedicalFacility:
                 return;
