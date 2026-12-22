@@ -77,7 +77,9 @@ public sealed class DefenseRepairInteractable : MonoBehaviour,
         : 0;
 
     /// <summary>한 바퀴에 소모하는 자원입니다.</summary>
-    public ResourceCost Cost => new ResourceCost(m_costResourceId, m_costAmount);
+    public ResourceCost Cost => TutorialFlowDirector.IsAnyRunning
+        ? default
+        : new ResourceCost(m_costResourceId, m_costAmount);
 
     /// <inheritdoc />
     public float HoldDuration => m_holdDuration;

@@ -199,7 +199,14 @@ public sealed class FireBarrelTrap : Trap, IChainDetonatable, IShotReactive
     /// </remarks>
     public void OnShotHit(Vector3 hitPoint, int damage, GameObject attacker)
     {
-        if (IsBlueprint)
+        if (IsBlueprint || TutorialFlowDirector.IsAnyRunning || DefenseManager.Instance?.IsResting == true)
+        {
+            return;
+        }
+
+        // 같은 Player 진영이라도 비조작 대원과 지정사수의 탄은 내구도를 깎지 않습니다.
+        var shooter = attacker != null ? attacker.GetComponentInParent<SquadMemberController>() : null;
+        if (shooter == null || !shooter.IsPlayerSquadMember)
         {
             return;
         }
