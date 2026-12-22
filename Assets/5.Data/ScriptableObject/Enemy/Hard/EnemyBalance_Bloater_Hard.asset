@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EnemyBalance_Bloater_Hard
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBalanceSO
   m_enemyId: enemy.basic
-  m_maxHp: 113
+  m_maxHp: 130
   m_mass: 100
   m_wanderRadius: 8
   m_wanderInterval: 3
@@ -22,6 +22,8 @@ MonoBehaviour:
   m_rotationSpeed: 200
   m_idleTypeMin: 0
   m_idleTypeMax: 1
+  m_idleVariantCount: 3
+  m_cycleIdleVariants: 1
   m_perceptionInterval: 0.25
   m_sightRange: 12
   m_sightAngle: 120

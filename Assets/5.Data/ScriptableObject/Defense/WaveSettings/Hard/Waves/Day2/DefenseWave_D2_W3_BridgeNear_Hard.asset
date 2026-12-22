@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c98ef138f4c58e84badaad187e4b3347, type: 3}
+  m_Name: DefenseWave_D2_W3_BridgeNear_Hard
+  m_EditorClassIdentifier: Assembly-CSharp::DefenseWaveSO
+  m_groups:
+  - {fileID: 11400000, guid: b7f46e6c68404019a5566f7ea90cffec, type: 2}
+  - {fileID: 11400000, guid: 2b1de13043b34760be537cd52fb18436, type: 2}
+  - {fileID: 11400000, guid: d9ce318e89794db28af073e40a7ec132, type: 2}
+  - {fileID: 11400000, guid: fea5303b5ea34a93877abc0064b29665, type: 2}
+  - {fileID: 11400000, guid: 7721ec5484ee4f6e9ff4a125c0a4e621, type: 2}
+  m_targetGroupValue: 0
+  m_fixedGroups: []
+  m_fixedSpawnDelay: 3
+  m_firstSpawnDelayMin: 2.5
+  m_firstSpawnDelayMax: 2.5
+  m_spawnIntervalMin: 3.666667
+  m_spawnIntervalMax: 4.333333
+  m_previewCombatDuration: 50
