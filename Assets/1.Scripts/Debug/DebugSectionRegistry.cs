@@ -58,6 +58,7 @@ internal static class DebugFieldNames
         { "m_drawAimPointSphere", "조준점 구체 표시" },
         { "m_drawLookPointSphere", "지향점 구체 표시" },
         { "m_drawImpactPointSphere", "탄착점 구체 표시" },
+        { "m_drawAimHitCollider", "조준 충돌 콜라이더 표시" },
         { "m_drawAimTraceLine", "조준 트레이스 선 표시" },
         { "m_drawHitscanDebugRay", "히트스캔 레이 표시" },
         { "m_drawCameraForwardRay", "카메라 전방 레이 표시" },

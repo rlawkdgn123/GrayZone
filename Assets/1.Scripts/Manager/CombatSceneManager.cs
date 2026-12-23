@@ -145,8 +145,20 @@ public abstract class CombatSceneManager : MonoBehaviour, IInputModeController
         }
     }
 
+    /// <summary>이 씬이 탄흔·임팩트 피드백(<see cref="EffectManager"/>)을 쓰는지 여부입니다. 쓰지 않으면 없어도 경고하지 않습니다.</summary>
+    protected virtual bool UsesEffectManager => true;
+
+    /// <summary>이 씬이 필드 위치형 사운드(<see cref="AudioManager"/>)를 쓰는지 여부입니다. 쓰지 않으면 없어도 경고하지 않습니다.</summary>
+    protected virtual bool UsesAudioManager => true;
+
+    /// <summary>이 씬이 적 공용 설정(<see cref="EnemyManager"/>)을 쓰는지 여부입니다. 쓰지 않으면 없어도 경고하지 않습니다.</summary>
+    protected virtual bool UsesEnemyManager => true;
+
     /// <summary>이 씬이 소음 차폐(<see cref="NoiseManager"/>)를 쓰는지 여부입니다. 쓰지 않으면 없어도 경고하지 않습니다.</summary>
     protected virtual bool UsesNoiseManager => true;
+
+    /// <summary>이 씬이 스쿼드 공용 인벤토리(<see cref="SquadInventoryManager"/>)를 쓰는지 여부입니다. 쓰지 않으면 없어도 경고하지 않습니다.</summary>
+    protected virtual bool UsesSquadInventory => true;
 
     /// <summary>
     /// AI 팀원이 어떤 적을 공격 대상으로 삼을 수 있는지입니다. 필드는 스쿼드와 교전 중인 적만 노립니다.
@@ -163,17 +175,17 @@ public abstract class CombatSceneManager : MonoBehaviour, IInputModeController
     /// </remarks>
     private void WarnMissingManagers()
     {
-        if (m_effectManager == null)
+        if (m_effectManager == null && UsesEffectManager)
         {
             Debug.LogWarning($"[{GetType().Name}] EffectManager 자식 오브젝트를 찾지 못했습니다. 탄흔과 임팩트 이펙트가 나오지 않습니다.", this);
         }
 
-        if (m_audioManager == null)
+        if (m_audioManager == null && UsesAudioManager)
         {
             Debug.LogWarning($"[{GetType().Name}] AudioManager 자식 오브젝트를 찾지 못했습니다. 필드 위치형 사운드가 나오지 않습니다.", this);
         }
 
-        if (m_enemyManager == null)
+        if (m_enemyManager == null && UsesEnemyManager)
         {
             Debug.LogWarning($"[{GetType().Name}] EnemyManager 자식 오브젝트를 찾지 못했습니다. 시체 처리 설정이 적용되지 않습니다.", this);
         }
@@ -183,7 +195,7 @@ public abstract class CombatSceneManager : MonoBehaviour, IInputModeController
             Debug.LogWarning($"[{GetType().Name}] NoiseManager 자식 오브젝트를 찾지 못했습니다. 소음이 벽에 막히지 않고 그대로 전달됩니다.", this);
         }
 
-        if (m_squadInventory == null)
+        if (m_squadInventory == null && UsesSquadInventory)
         {
             Debug.LogWarning($"[{GetType().Name}] SquadInventoryManager 자식 오브젝트를 찾지 못했습니다. 필드에서 아이템을 획득할 수 없습니다.", this);
         }

@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2f253f4645974174824ede3b6fe4e47b, type: 3}
   m_Name: ShotgunWeaponFeedback
   m_EditorClassIdentifier: Assembly-CSharp::WeaponFeedbackSO
-  m_shotSounds: []
+  m_shotSounds:
+  - {fileID: 8300000, guid: bba50734bec2c7a44b7b12c9789d88a2, type: 3}
+  - {fileID: 8300000, guid: 347a2bfd0590ad245be4bc52e83f7333, type: 3}
+  - {fileID: 8300000, guid: 95adfd617fcfb604b960819fea90a700, type: 3}
+  - {fileID: 8300000, guid: c4d3d85adaadb964c9c8322954ad98f1, type: 3}
   m_dryFireSounds: []
   m_reloadSounds: []
   m_reloadShellSounds: []
