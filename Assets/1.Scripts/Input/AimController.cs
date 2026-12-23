@@ -809,7 +809,12 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
     {
         get
         {
-            float reloadTime = m_weaponController != null ? m_weaponController.ActiveReloadDuration : 0.0f;
+            if (m_weaponController != null && m_weaponController.UsesIndividualReloadAnimationEvents)
+            {
+                return m_weaponController.ReloadAnimationPlaybackSpeed;
+            }
+
+            float reloadTime = m_weaponController != null ? m_weaponController.ReloadAnimationCycleDuration : 0.0f;
             float eventTime = ResolveReloadEventTimeAtUnitSpeed();
             return reloadTime > 0.0f && eventTime > 0.0f ? eventTime / reloadTime : 1.0f;
         }
@@ -1314,12 +1319,7 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
         }
 
         // 피해량을 함께 넘겨 히트마커 길이가 타격 크기를 반영하게 합니다.
-        m_crosshairController.ShowHitMarker(feedback.Headshot, Mathf.CeilToInt(feedback.Damage));
-
-        if (feedback.Killed)
-        {
-            m_crosshairController.ShowKill();
-        }
+        m_crosshairController.ShowHitMarker(feedback.Headshot, Mathf.CeilToInt(feedback.Damage), feedback.Killed);
     }
 
     /// <summary>
@@ -2114,11 +2114,21 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
             return;
         }
 
-        float reloadTime = m_weaponController != null ? m_weaponController.ActiveReloadDuration : 0.0f;
-        float eventTime = ResolveReloadEventTimeAtUnitSpeed();
+        float speed;
+        if (m_weaponController != null && m_weaponController.UsesIndividualReloadAnimationEvents)
+        {
+            // 분할 클립은 네 구간 합계가 무기의 원본 한 사이클과 같으므로 각 구간에 같은 행동 속도 배율을 적용합니다.
+            speed = m_weaponController.ReloadAnimationPlaybackSpeed;
+        }
+        else
+        {
+            float reloadTime = m_weaponController != null ? m_weaponController.ReloadAnimationCycleDuration : 0.0f;
+            float eventTime = ResolveReloadEventTimeAtUnitSpeed();
 
-        // 어느 한쪽이라도 알 수 없으면 배속을 건드리지 않습니다(1배속 유지).
-        float speed = reloadTime > 0.0f && eventTime > 0.0f ? eventTime / reloadTime : 1.0f;
+            // 어느 한쪽이라도 알 수 없으면 배속을 건드리지 않습니다(1배속 유지).
+            speed = reloadTime > 0.0f && eventTime > 0.0f ? eventTime / reloadTime : 1.0f;
+        }
+
         m_animator.SetFloat(AnimIDReloadSpeed, speed);
     }
 
@@ -3479,8 +3489,47 @@ public class AimController : MonoBehaviour, ISharedBalanceReceiver
             return;
         }
 
+        // 이벤트 기반 개별 장전 클립은 한 사이클이 끝나도 부족 탄약이 남아 있으면 다시 반복합니다.
+        // 실제 완료 여부는 각 ReloadShell 이벤트가 결정하므로 사이클 끝의 공용 Reload 이벤트는 무시합니다.
+        if (m_weaponController != null
+            && m_weaponController.UsesIndividualReloadAnimationEvents
+            && !m_weaponController.IsSkillReloading)
+        {
+            return;
+        }
+
         FinishReloadVisualState(true);
         PlayWeaponSound(GetReloadSound(2));
+    }
+
+    /// <summary>
+    /// 개별 장전 애니메이션에서 탄약 한 발이 실제로 삽입되는 프레임에 호출합니다.
+    /// </summary>
+    public void ReloadShell()
+    {
+        if (!m_hasRequiredReferences || m_weaponController == null)
+        {
+            return;
+        }
+
+        bool inserted = m_weaponController.InsertIndividualReloadRoundFromAnimation();
+        if (!inserted)
+        {
+            return;
+        }
+
+        // 무기별 개별 탄약 삽입 FMOD 이벤트를 우선 사용합니다. 전용 이벤트가 없는 무기는
+        // 기존 캐릭터 애니메이션 이벤트 AudioClip 배선을 그대로 사용합니다.
+        if (!m_weaponController.PlayReloadShellSound())
+        {
+            PlayWeaponSound(GetReloadSound(1));
+        }
+
+        // 마지막 탄에서 Gun이 먼저 완료 이벤트를 보내므로 비주얼은 OnWeaponReloadCompleted 경로로 즉시 정리됩니다.
+        if (!m_weaponController.IsReloading)
+        {
+            PlayWeaponSound(GetReloadSound(2));
+        }
     }
 
     /// <summary>

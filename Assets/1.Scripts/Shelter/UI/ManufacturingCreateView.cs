@@ -80,8 +80,6 @@ public sealed class ManufacturingCreateView : MonoBehaviour
 
         CacheDefaultText(m_selectedNameText);
         CacheDefaultText(m_itemInfoText);
-        CacheDefaultText(m_ownedAmountText);
-        CacheDefaultText(m_totalAmountText);
 
         Prewarm();
         ResetTransientState();
@@ -137,6 +135,14 @@ public sealed class ManufacturingCreateView : MonoBehaviour
 
         m_pendingSlotIndex = slotIndex;
         m_selectedRecipeId = string.Empty;
+        foreach (ManufacturingRecipeDefinition recipe in m_manager.Recipes)
+        {
+            if (m_manager.IsRecipeUnlocked(recipe))
+            {
+                m_selectedRecipeId = recipe.RecipeId;
+                break;
+            }
+        }
         m_requestedBatchCount = 1;
 
         Subscribe();
@@ -203,20 +209,12 @@ public sealed class ManufacturingCreateView : MonoBehaviour
 
     private void ChangeRequestedBatchCount(int delta)
     {
-        if (!HasSelectedRecipe())
-            return;
-
-        int maxOrderQuantity = Mathf.Max(1, m_manager.MaxOrderQuantity);
-        int next = Mathf.Clamp(m_requestedBatchCount + delta, 1, maxOrderQuantity);
-        if (next == m_requestedBatchCount)
-            return;
-
-        m_requestedBatchCount = next;
-        RefreshPresentation();
+        RefreshPresentation(delta);
     }
 
     private void HandleConfirmClicked()
     {
+        RefreshPresentation();
         if (!m_canConfirm)
             return;
 
@@ -228,22 +226,30 @@ public sealed class ManufacturingCreateView : MonoBehaviour
 
     private void RefreshPresentation()
     {
-        UpdateRequestedBatchCountText();
+        RefreshPresentation(0);
+    }
 
+    private void RefreshPresentation(int quantityDelta)
+    {
         if (!TryResolveUnlockedRecipe(
                 m_selectedRecipeId,
                 out ManufacturingRecipeDefinition recipe))
         {
+            UpdateRequestedBatchCountText();
             ClearSelectionPresentation();
             return;
         }
+
+        int maxCount = m_manager.GetMaxAffordableBatchCount(recipe);
+        m_requestedBatchCount = (int)Math.Clamp((long)m_requestedBatchCount + quantityDelta, Math.Min(1, maxCount), maxCount);
+        UpdateRequestedBatchCountText();
 
         bool resultQuantityResolved = SetResultPresentation(recipe);
         m_recipeListView?.SetSelectedRecipe(recipe.RecipeId);
 
         bool quoteResolved = m_manager.TryFillMaterialQuote(
             recipe.RecipeId,
-            m_requestedBatchCount,
+            Mathf.Max(1, m_requestedBatchCount),
             m_quoteLines,
             out bool canAfford);
         if (quoteResolved)
@@ -256,7 +262,7 @@ public sealed class ManufacturingCreateView : MonoBehaviour
             && resultQuantityResolved
             && quoteResolved
             && canAfford;
-        UpdateButtonStates(true);
+        UpdateButtonStates(maxCount);
     }
 
     private void ClearSelectionPresentation()
@@ -277,7 +283,7 @@ public sealed class ManufacturingCreateView : MonoBehaviour
         RestoreDefaultText(m_itemInfoText);
 
         m_canConfirm = false;
-        UpdateButtonStates(false);
+        UpdateButtonStates(0);
     }
 
     private bool SetResultPresentation(ManufacturingRecipeDefinition recipe)
@@ -291,10 +297,10 @@ public sealed class ManufacturingCreateView : MonoBehaviour
         }
 
         if (m_selectedNameText != null)
-            m_selectedNameText.text = recipe.DisplayName;
+            GameplayTextLocalization.SetText(m_selectedNameText, recipe.DisplayName);
 
         if (m_itemInfoText != null)
-            m_itemInfoText.text = recipe.Info ?? string.Empty;
+            GameplayTextLocalization.SetText(m_itemInfoText, recipe.Info);
 
         long totalResultQuantity =
             (long)m_requestedBatchCount * recipe.ResultQuantityPerBatch;
@@ -333,8 +339,10 @@ public sealed class ManufacturingCreateView : MonoBehaviour
             : m_insufficientAmountColor;
 
         // 보유 칸은 이번 견적을 지불한 뒤 남을 예상 잔량을 미리 보여줍니다.
-        // 실제 차감은 확정 시 ManufacturingManager에서만 일어나며, 부족하면 음수(부족분)로 표시합니다.
-        int remainingAmount = line.OwnedAmount - line.RequiredAmount;
+        // 실제 차감은 확정 시 ManufacturingManager에서만 일어납니다.
+        int remainingAmount = m_requestedBatchCount > 0
+            ? Mathf.Max(0, line.OwnedAmount - line.RequiredAmount)
+            : line.OwnedAmount;
         SetAmountText(m_ownedAmountText, remainingAmount, amountColor);
         SetAmountText(m_totalAmountText, line.RequiredAmount, amountColor);
     }
@@ -400,14 +408,14 @@ public sealed class ManufacturingCreateView : MonoBehaviour
         if (text == null)
             return;
 
-        RestoreDefaultText(text);
+        text.text = string.Empty;
         text.color = m_sufficientAmountColor;
     }
 
     private void CacheDefaultText(TMP_Text text)
     {
         if (text != null && !m_defaultTexts.ContainsKey(text))
-            m_defaultTexts.Add(text, text.text);
+            m_defaultTexts.Add(text, GameplayTextLocalization.GetOriginalText(text));
     }
 
     private void RestoreDefaultText(TMP_Text text)
@@ -420,18 +428,10 @@ public sealed class ManufacturingCreateView : MonoBehaviour
             : string.Empty;
     }
 
-    private void UpdateButtonStates(bool hasSelection)
+    private void UpdateButtonStates(int maxCount)
     {
-        int maxOrderQuantity = m_manager != null
-            ? Mathf.Max(1, m_manager.MaxOrderQuantity)
-            : 1;
-
-        SetInteractable(
-            m_decreaseOneButton,
-            hasSelection && m_requestedBatchCount > 1);
-        SetInteractable(
-            m_increaseOneButton,
-            hasSelection && m_requestedBatchCount < maxOrderQuantity);
+        SetInteractable(m_decreaseOneButton, maxCount > 0 && m_requestedBatchCount > 1);
+        SetInteractable(m_increaseOneButton, m_requestedBatchCount < maxCount);
         SetInteractable(m_confirmButton, m_canConfirm);
     }
 
@@ -443,11 +443,6 @@ public sealed class ManufacturingCreateView : MonoBehaviour
         return m_manager != null
             && m_manager.TryGetRecipe(recipeId, out recipe)
             && m_manager.IsRecipeUnlocked(recipe);
-    }
-
-    private bool HasSelectedRecipe()
-    {
-        return TryResolveUnlockedRecipe(m_selectedRecipeId, out _);
     }
 
     private void CloseInternal(bool notifyClosed)

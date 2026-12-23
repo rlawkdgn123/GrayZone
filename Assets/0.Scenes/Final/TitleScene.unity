@@ -488,7 +488,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -155, y: 192}
+  m_AnchoredPosition: {x: -76, y: 73}
   m_SizeDelta: {x: 218, y: 52}
   m_Pivot: {x: 1, y: 0}
 --- !u!114 &129406372
@@ -1436,7 +1436,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &518221796
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3472,6 +3472,9 @@ MonoBehaviour:
   m_theme: {fileID: 0}
   m_menuSelectionLeftTexture: {fileID: 0}
   m_menuSelectionRightTexture: {fileID: 0}
+  m_difficultyBackground: {fileID: 2800000, guid: bcb3362615597bc44b64406a9a71c0ae, type: 3}
+  m_normalDifficultyCard: {fileID: 2800000, guid: 58f0f4b7e91c8524db5002ad68911108, type: 3}
+  m_hardDifficultyCard: {fileID: 2800000, guid: b1f6c203617cc8248832213124430574, type: 3}
   m_titleSceneName: TitleScene
   m_pauseTime: 0
   m_showSettingsButton: 0
@@ -4986,7 +4989,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 2800000, guid: f77a554f7bf6dd7458d72ee4043534ec, type: 3}
+  m_Texture: {fileID: 2800000, guid: 49806dbd283bf304bb3ac5c0c52bbb18, type: 3}
   m_UVRect:
     serializedVersion: 2
     x: 0

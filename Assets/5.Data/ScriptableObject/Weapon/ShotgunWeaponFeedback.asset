@@ -15,6 +15,7 @@ MonoBehaviour:
   m_shotSounds: []
   m_dryFireSounds: []
   m_reloadSounds: []
+  m_reloadShellSounds: []
   m_cycleSounds: []
   m_shotEvent:
     Guid:
@@ -37,6 +38,13 @@ MonoBehaviour:
       Data3: 0
       Data4: 0
     Path:
+  m_reloadShellEvent:
+    Guid:
+      Data1: 2248927802
+      Data2: 1289679064
+      Data3: 443972233
+      Data4: 940107008
+    Path: event:/Weapon/Shotgun/ReloadShell
   m_cycleEvent:
     Guid:
       Data1: 420658321
@@ -44,10 +52,10 @@ MonoBehaviour:
       Data3: 97803911
       Data4: 707804620
     Path: event:/Weapon/Shotgun/Pump
-  m_muzzleEffectPrefab: {fileID: 6724971032020575412, guid: b3b414b7851452e4ab06717f5d8bf3d6, type: 3}
+  m_muzzleEffectPrefab: {fileID: 7242223394805823234, guid: a00210a5f01c06c4ea5e985161975413, type: 3}
   m_muzzleEffectLifetime: 2
-  m_tracerEffectPrefab: {fileID: 0}
-  m_tracerEffectLifetime: 0.15
+  m_tracerEffectPrefab: {fileID: 946230873439750309, guid: e5dcc50474364d03a2951f1fae922e61, type: 3}
+  m_tracerEffectLifetime: 0.5
   m_impactEffectPrefab: {fileID: 6724971032020575412, guid: 5ac41cfd35e51d04a964af243e01a996, type: 3}
   m_impactEffectLifetime: 1
   m_shellPrefab: {fileID: 0}

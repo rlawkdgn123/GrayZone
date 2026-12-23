@@ -218,7 +218,7 @@ MonoBehaviour:
   m_eyePoint: {fileID: 8328343202193431745}
   m_animator: {fileID: 4977820184565759080}
   m_pitchReference: {fileID: 0}
-  m_sightRange: 60
+  m_sightRange: 30
   m_sightAngle: 360
   m_targetScanInterval: 0.2
   m_targetAimHeight: 1
@@ -229,7 +229,7 @@ MonoBehaviour:
   m_maxAimDownPitch: 30
   m_chestPitchWeight: 0.35
   m_recoilAnimationWeight: 1
-  m_burstDuration: 0.8
+  m_burstDuration: 1.6
   m_burstRestDuration: 0.5
   m_aimErrorRadius: 0.25
   m_drawDebugGizmos: 1

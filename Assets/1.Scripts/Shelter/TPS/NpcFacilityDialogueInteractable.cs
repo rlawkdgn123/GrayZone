@@ -68,7 +68,7 @@ public sealed class NpcFacilityDialogueInteractable : MonoBehaviour, IInteractab
 
         if (m_dialogueText != null)
         {
-            m_dialogueLine = m_dialogueText.text;
+            m_dialogueLine = GameplayTextLocalization.GetOriginalText(m_dialogueText);
             m_dialogueText.gameObject.SetActive(false);
         }
     }
@@ -175,7 +175,7 @@ public sealed class NpcFacilityDialogueInteractable : MonoBehaviour, IInteractab
     private void ShowDialogue()
     {
         // 저장된 원문을 처음부터 타이핑 표시
-        m_dialogueText.text = m_dialogueLine;
+        GameplayTextLocalization.SetText(m_dialogueText, m_dialogueLine);
         m_dialogueText.maxVisibleCharacters = 0;
         m_dialogueText.gameObject.SetActive(true);
 
@@ -187,19 +187,7 @@ public sealed class NpcFacilityDialogueInteractable : MonoBehaviour, IInteractab
 
     private IEnumerator RevealDialogue()
     {
-        m_dialogueText.ForceMeshUpdate();
-        int characterCount = m_dialogueText.textInfo.characterCount;
-        float visibleCharacterCount = 0f;
-
-        while (m_dialogueText.maxVisibleCharacters < characterCount)
-        {
-            visibleCharacterCount += m_charactersPerSecond * Time.unscaledDeltaTime;
-            m_dialogueText.maxVisibleCharacters = Mathf.Min(
-                characterCount,
-                Mathf.FloorToInt(visibleCharacterCount));
-            yield return null;
-        }
-
+        yield return GameplayTextLocalization.RevealLine(m_dialogueText, m_charactersPerSecond, true);
         m_revealRoutine = null;
     }
 
@@ -233,6 +221,7 @@ public sealed class NpcFacilityDialogueInteractable : MonoBehaviour, IInteractab
         m_uiManager.SetDialogueOpen(false);
         m_dialogueActive = false;
         m_dialogueOpenedFrame = -1;
+        FindFirstObjectByType<ShelterFlowController>()?.NotifyFacilityDialogueCompleted(m_facilityInteractionPoint.InteractionType);
         return true;
     }
 

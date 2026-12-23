@@ -29,10 +29,15 @@ public sealed class SeoHaTeamHealSkill : CharacterSkill
     [Tooltip("One-shot visual played around every squad member who is healed or revived.")]
     [SerializeField] private StatusEffectVisualSO m_healVisual;
 
+    [Header("Screen Feedback")]
+    [Tooltip("One-shot vignette played on the local camera after a successful heal or rescue.")]
+    [SerializeField] private GameObject m_screenHealVisualPrefab;
+
     private readonly List<RemoteRescueTarget> m_remoteRescueTargets =
         new List<RemoteRescueTarget>();
     private Coroutine m_remoteRescueRoutine;
     private float m_remoteRescueEndTime;
+    private GameObject m_screenHealVisualInstance;
 
     protected override ScriptableObject BalanceSource => m_balanceSO;
 
@@ -114,7 +119,13 @@ public sealed class SeoHaTeamHealSkill : CharacterSkill
             m_remoteRescueRoutine = StartCoroutine(RunRemoteRescues());
         }
 
-        return healedAny || m_remoteRescueTargets.Count > 0;
+        bool succeeded = healedAny || m_remoteRescueTargets.Count > 0;
+        if (succeeded)
+        {
+            PlayScreenHealVisual();
+        }
+
+        return succeeded;
     }
 
     private IEnumerator RunRemoteRescues()
@@ -175,6 +186,7 @@ public sealed class SeoHaTeamHealSkill : CharacterSkill
         }
 
         FinishRemoteRescues();
+        StopScreenHealVisual();
     }
 
     private void FinishRemoteRescues()
@@ -190,5 +202,30 @@ public sealed class SeoHaTeamHealSkill : CharacterSkill
         return m_healVisual != null
             ? m_healVisual
             : Resources.Load<StatusEffectVisualSO>("StatusEffectVisuals/TeamHeal");
+    }
+
+    private void PlayScreenHealVisual()
+    {
+        Camera mainCamera = Camera.main;
+        if (m_screenHealVisualPrefab == null || mainCamera == null)
+        {
+            return;
+        }
+
+        StopScreenHealVisual();
+        m_screenHealVisualInstance = Instantiate(m_screenHealVisualPrefab, mainCamera.transform, false);
+        m_screenHealVisualInstance.name = $"{m_screenHealVisualPrefab.name} (Runtime)";
+        ScreenVignetteUtility.Prepare(m_screenHealVisualInstance, mainCamera, true);
+    }
+
+    private void StopScreenHealVisual()
+    {
+        if (m_screenHealVisualInstance == null)
+        {
+            return;
+        }
+
+        Destroy(m_screenHealVisualInstance);
+        m_screenHealVisualInstance = null;
     }
 }

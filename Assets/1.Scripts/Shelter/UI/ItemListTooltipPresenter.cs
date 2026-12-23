@@ -61,10 +61,10 @@ public sealed class ItemListTooltipPresenter : MonoBehaviour
         }
 
         if (m_nameText != null)
-            m_nameText.text = displayName ?? string.Empty;
+            GameplayTextLocalization.SetText(m_nameText, displayName);
 
         if (m_infoText != null)
-            m_infoText.text = info ?? string.Empty;
+            GameplayTextLocalization.SetText(m_infoText, info);
 
         m_infoRoot.pivot = m_pivot;
         SetRootActive(true);

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ChungSolDragonBreathSkillSO
   m_EditorClassIdentifier: Assembly-CSharp::ChungSolDragonBreathSkillSO
   CharacterSkill_m_cooldownDuration: 30
-  ChungSolDragonBreathSkill_m_reloadSpeedMultiplier: 1
+  ChungSolDragonBreathSkill_m_reloadSpeedMultiplier: 1.5
   DragonBreathEffect_m_damage: 10
   DragonBreathEffect_m_damageFalloff:
     m_mode: 1

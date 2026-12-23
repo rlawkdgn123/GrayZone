@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -6,7 +7,7 @@ using UnityEngine.UI;
 /// 타이틀 메뉴 버튼(새 게임·불러오기·나가기)을 실제 동작에 연결합니다.
 /// </summary>
 /// <remarks>
-/// 버튼은 씬에 미리 배치돼 있고, 이 컴포넌트는 이름으로 찾아 onClick만 붙입니다. 설정은 게임 중과 같은 설정 화면
+/// 버튼은 씬에 미리 배치돼 있고, 이 컴포넌트가 동작과 언어를 연결합니다. 설정은 게임 중과 같은 설정 화면
 /// (<see cref="GameplayPauseMenuController"/>를 설정 화면만 쓰도록 둔 것)을 열고, 크레딧은 <see cref="TitleCreditsOverlay"/>가 맡습니다.
 ///
 /// 타이틀 씬에는 <see cref="GameSaveManager"/>가 없습니다. 그래서 불러오기는 셸터 씬을 먼저 연 뒤, 그 씬이
@@ -78,11 +79,38 @@ public sealed class TitleMenuActions : MonoBehaviour
 
         RefreshLoadButton();
         SaveFilePaths.GameSavesDeleted += RefreshLoadButton;
+        GameplayTextLocalization.LanguageChanged += RefreshMenuLanguage;
+    }
+
+    private void Start()
+    {
+        RefreshMenuLanguage(GameplayTextLocalization.Language);
     }
 
     private void OnDestroy()
     {
         SaveFilePaths.GameSavesDeleted -= RefreshLoadButton;
+        GameplayTextLocalization.LanguageChanged -= RefreshMenuLanguage;
+    }
+
+    private void RefreshMenuLanguage(SettingsLanguage language)
+    {
+        if (!SceneTransitionController.IsEnglishBackupScene(gameObject.scene))
+            return;
+
+        bool english = language == SettingsLanguage.English;
+        SetLabel(m_newGameButton, english ? NewGameButtonName : "새 게임");
+        SetLabel(m_loadGameButton, english ? LoadGameButtonName : "불러오기");
+        SetLabel(m_settingsButton, english ? SettingsButtonName : "설정");
+        SetLabel(m_quitButton, english ? QuitButtonName : "나가기");
+    }
+
+    internal static void SetLabel(Button button, string label)
+    {
+        if (button != null && button.GetComponentInChildren<TMP_Text>(true) is TMP_Text text)
+        {
+            text.text = label;
+        }
     }
 
     /// <summary>저장 파일이 없으면 불러오기 버튼을 막습니다. 설정 화면에서 저장을 초기화하면 다시 부릅니다.</summary>
@@ -90,7 +118,12 @@ public sealed class TitleMenuActions : MonoBehaviour
     {
         if (m_loadGameButton != null && m_disableLoadWithoutSave)
         {
-            m_loadGameButton.interactable = HasAutoSaveFile();
+            bool hasAutoSave = GameSaveManager.HasAutoSaveFile();
+            m_loadGameButton.interactable = hasAutoSave;
+            if (m_loadGameButton.GetComponentInChildren<TMP_Text>(true) is TMP_Text label)
+            {
+                label.alpha = hasAutoSave ? 1f : 0.45f;
+            }
         }
     }
 
@@ -211,14 +244,6 @@ public sealed class TitleMenuActions : MonoBehaviour
         {
             Debug.LogWarning($"[TitleMenuActions] '{scene.name}'에서 저장을 불러오지 못했습니다. 새 게임 상태로 진행합니다.");
         }
-    }
-
-    private static bool HasAutoSaveFile()
-    {
-        GameSaveManager saveManager = GameSaveManager.Instance != null
-            ? GameSaveManager.Instance
-            : FindFirstObjectByType<GameSaveManager>(FindObjectsInactive.Include);
-        return saveManager != null && saveManager.HasAutoSave();
     }
 
     private void ResolveButtons()

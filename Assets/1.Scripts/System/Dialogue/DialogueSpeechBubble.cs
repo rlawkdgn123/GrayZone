@@ -94,6 +94,22 @@ public sealed class DialogueSpeechBubble : MonoBehaviour
         m_routine = StartCoroutine(ShowRoutine(line));
     }
 
+    public bool CanRevealText => IsShown && m_routine != null && m_text != null
+        && m_text.maxVisibleCharacters < m_text.textInfo.characterCount;
+
+    public bool TryRevealText()
+    {
+        if (!CanRevealText)
+        {
+            return false;
+        }
+
+        StopRoutine();
+        m_text.maxVisibleCharacters = int.MaxValue;
+        SetVisible(true, 1.0f);
+        return true;
+    }
+
     /// <summary>말풍선을 페이드로 내립니다.</summary>
     public void Hide()
     {
@@ -117,7 +133,7 @@ public sealed class DialogueSpeechBubble : MonoBehaviour
         // 꺼진 상태에서는 textInfo가 갱신되지 않아 먼저 켭니다.
         bool wasShown = IsShown;
         SetVisible(true, wasShown && m_canvasGroup != null ? m_canvasGroup.alpha : 0.0f);
-        m_text.text = line;
+        GameplayTextLocalization.SetText(m_text, line);
         m_text.maxVisibleCharacters = 0;
         m_text.ForceMeshUpdate();
         int totalCharacters = m_text.textInfo.characterCount;

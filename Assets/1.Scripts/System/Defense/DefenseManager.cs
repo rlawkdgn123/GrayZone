@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using Unity.AI.Navigation;
@@ -164,7 +164,7 @@ public sealed class DefenseManager : CombatSceneManager
     [SerializeField] private float m_emptySpaceHoldStartDuration = 3.0f;
 
     [Tooltip("켜면 방어전을 정비(휴식) 구간부터 시작합니다. 튜토리얼이 있으면 튜토리얼이 끝난 뒤, 없으면 씬에 들어오자마자 정비 시간이 흐릅니다. " +
-             "정비 구간마다 Z를 위 시간만큼 누르고 있으면 남은 정비 시간을 건너뛰고 바로 공세를 시작합니다. " +
+             "정비 구간마다 Z를 2초간 누르면 남은 정비 시간을 건너뛰고 바로 공세를 시작합니다. " +
              "끄면 기존처럼 시작 전에 Z 홀드로 첫 공세를 바로 시작하고, 정비 구간은 건너뛸 수 없습니다.")]
     [SerializeField] private bool m_beginWithMaintenance;
 
@@ -173,6 +173,7 @@ public sealed class DefenseManager : CombatSceneManager
 
     /// <summary>방어전 시작 홀드 키입니다. 튜토리얼 마지막 페이지 안내(Z 3초)와 같은 키입니다.</summary>
     private const Key StartHoldKey = Key.Z;
+    private const float MaintenanceSkipHoldDuration = 2.0f;
 
     [Foldout("Start Prompt")]
     [Tooltip("튜토리얼 없이 시작하는 판(2회차부터)에서 시작 안내를 띄울 튜토리얼 창입니다. 아래쪽을 잘라낸 압축 크기로 띄우고, " +
@@ -333,10 +334,6 @@ public sealed class DefenseManager : CombatSceneManager
     /// <remarks>정리 완료가 디버그 경로로 중복 호출되어도 같은 웨이브 보상을 두 번 주지 않기 위해 씁니다.</remarks>
     private int m_lastRewardedWave;
 
-    /// <summary>이번 판에 튜토리얼 완료 보상을 이미 지급했는지 여부입니다.</summary>
-    private bool m_tutorialRewardGranted;
-
-
     /// <summary>Defense 게임이 시작되었는지 여부입니다.</summary>
     public bool IsGameStarted => m_isGameStarted;
 
@@ -357,6 +354,9 @@ public sealed class DefenseManager : CombatSceneManager
 
     /// <summary>이번 방어전 구성입니다. 입장 데이터에서 가져오며, 방어전을 시작할 때마다 다시 읽습니다.</summary>
     private DefenseStageSO m_activeStage;
+
+    /// <summary>현재 스포너 풀에 이미 적용해 둔 방어전 구성입니다.</summary>
+    private DefenseStageSO m_preparedStage;
 
     /// <summary>현재 라운드에 남은 시간(초)입니다. 플레이 구간이 아니면 0입니다.</summary>
     public float RoundTimer => IsPlaying ? m_roundTimer : 0.0f;
@@ -410,7 +410,7 @@ public sealed class DefenseManager : CombatSceneManager
 
     /// <summary>방어전 시작 전 Z키 홀드 진행도입니다. 정비 시작 모드에서는 정비 건너뛰기 홀드 진행도입니다.</summary>
     public float EmptySpaceHoldStartProgress => IsStartHoldAvailable
-        ? Mathf.Clamp01(m_emptySpaceHoldStartTimer / m_emptySpaceHoldStartDuration)
+        ? Mathf.Clamp01(m_emptySpaceHoldStartTimer / (m_beginWithMaintenance ? MaintenanceSkipHoldDuration : m_emptySpaceHoldStartDuration))
         : 0.0f;
 
     /// <summary>방어전을 정비 구간부터 시작하고, 정비 구간을 Z 홀드로 건너뛸 수 있는지 여부입니다.</summary>
@@ -457,6 +457,10 @@ public sealed class DefenseManager : CombatSceneManager
         if (ResolveActiveStage() != null)
         {
             ResolveDefenseSceneDataManager()?.ConfigureWaves(TotalWaveCount);
+
+            // 첫 전투를 시작한 뒤 풀을 만들면 별도 지연이 생기므로 씬 로딩 중 미리 준비합니다.
+            // EnemySpawnPoint의 로딩 게이트가 프리웜 완료까지 로딩 화면을 유지합니다.
+            PrepareStageSpawners();
         }
         else
         {
@@ -1156,22 +1160,6 @@ public sealed class DefenseManager : CombatSceneManager
         GrantTrapMaterial(amount, $"{m_currentWave}웨이브 클리어 보상");
     }
 
-    /// <summary>
-    /// 튜토리얼을 마쳤을 때 1웨이브 클리어 보상과 같은 양의 함정 재료를 지급합니다. 한 판에 한 번만 지급합니다.
-    /// </summary>
-    /// <remarks>튜토리얼에서 함정을 설치하느라 쓴 재료를 첫 웨이브 전에 채워 주기 위한 것입니다.</remarks>
-    public void GrantTutorialCompleteReward()
-    {
-        if (m_tutorialRewardGranted)
-        {
-            return;
-        }
-
-        m_tutorialRewardGranted = true;
-        int amount = m_activeStage != null ? m_activeStage.GetWaveClearTrapMaterialReward(0) : 0;
-        GrantTrapMaterial(amount, "튜토리얼 완료 보상");
-    }
-
     /// <summary>보관소에 함정 재료를 더합니다. 0 이하면 아무것도 하지 않습니다.</summary>
     private void GrantTrapMaterial(int amount, string label)
     {
@@ -1285,7 +1273,7 @@ public sealed class DefenseManager : CombatSceneManager
     /// </remarks>
     private void PrepareStageSpawners()
     {
-        if (m_activeStage == null || m_spawnPoints == null)
+        if (m_activeStage == null || m_spawnPoints == null || m_preparedStage == m_activeStage)
         {
             return;
         }
@@ -1302,7 +1290,7 @@ public sealed class DefenseManager : CombatSceneManager
                 continue;
             }
 
-            string routeId = defenseSpawnPoint.RouteId;
+            string routeId = defenseSpawnPoint.WaveScheduleId;
             if (string.IsNullOrEmpty(routeId))
             {
                 problems.Add($"스포너 '{defenseSpawnPoint.name}'의 공격로 이름이 비어 있어 모든 웨이브를 쉽니다.");
@@ -1333,6 +1321,8 @@ public sealed class DefenseManager : CombatSceneManager
         {
             Debug.LogWarning($"[DefenseManager] {problems[i]}", this);
         }
+
+        m_preparedStage = m_activeStage;
     }
 
     /// <summary>방어전 스포너마다 이번 웨이브에 자기 공격로가 실행할 웨이브 SO를 넘겨 전투를 시작시킵니다.</summary>
@@ -1350,7 +1340,7 @@ public sealed class DefenseManager : CombatSceneManager
             EnemyDefenseSpawnPoint defenseSpawnPoint = m_spawnPoints[i];
             if (defenseSpawnPoint != null)
             {
-                defenseSpawnPoint.BeginCombat(m_activeStage.GetWave(defenseSpawnPoint.RouteId, waveIndex));
+                defenseSpawnPoint.BeginCombat(m_activeStage.GetWave(defenseSpawnPoint.WaveScheduleId, waveIndex));
             }
         }
     }
@@ -1466,7 +1456,7 @@ public sealed class DefenseManager : CombatSceneManager
         }
 
         m_emptySpaceHoldStartTimer += Time.unscaledDeltaTime;
-        if (m_emptySpaceHoldStartTimer < m_emptySpaceHoldStartDuration)
+        if (m_emptySpaceHoldStartTimer < MaintenanceSkipHoldDuration)
         {
             return false;
         }
@@ -1481,7 +1471,7 @@ public sealed class DefenseManager : CombatSceneManager
     /// 페이지형 튜토리얼(<see cref="TutorialManager"/>)이나 스텝형 튜토리얼(<see cref="TutorialFlowDirector"/>)이 진행 중인지 확인합니다.
     /// </summary>
     /// <remarks>둘 중 하나라도 진행 중이면 시작 홀드, 자동 시작, 시작 안내 창을 튜토리얼에 양보합니다.</remarks>
-    private static bool IsTutorialRunning()
+    internal static bool IsTutorialRunning()
     {
         TutorialManager tutorial = TutorialManager.Instance;
         return (tutorial != null && tutorial.IsRunning) || TutorialFlowDirector.IsAnyRunning;
@@ -1532,11 +1522,14 @@ public sealed class DefenseManager : CombatSceneManager
         {
             if (!m_startPromptOverlay.IsCompact)
             {
+                string body = m_beginWithMaintenance
+                    ? $"정비를 마치셨으면 <sprite name=\"Key_Z\">를 {MaintenanceSkipHoldDuration:0}초간\n눌러 바로 공세를 시작합니다."
+                    : m_startPromptBody;
                 m_startPromptOverlay.ShowCompact(TutorialPage.CreateDisplayPage(
                     m_startPromptTitle,
-                    m_startPromptBody,
+                    body,
                     m_startPromptHint,
-                    m_startPromptKeyIcon,
+                    m_beginWithMaintenance ? null : m_startPromptKeyIcon,
                     m_startPromptKeyIconPosition,
                     m_startPromptKeyIconSize));
             }
@@ -1954,7 +1947,7 @@ public sealed class DefenseManager : CombatSceneManager
             return;
         }
 
-        m_waveStartMessageText.text = message;
+        GameplayTextLocalization.SetText(m_waveStartMessageText, message);
         m_bannerQuickFadeDuration = 0.0f;
         SetWaveStartMessageVisible(true);
         SetWaveStartMessageAlpha(WaveStartMessageFadeInDuration > 0.0f ? 0.0f : 1.0f);

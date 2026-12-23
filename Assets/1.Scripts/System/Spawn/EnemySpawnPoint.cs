@@ -13,7 +13,7 @@ using VInspector;
 /// 적이 사망하면 <see cref="EnemyManager.Entry.CorpseLifetime"/> 동안 래그돌을 유지한 뒤 해당 SO의 풀로 반납합니다.
 /// </remarks>
 [DisallowMultipleComponent]
-public class EnemySpawnPoint : MonoBehaviour
+public class EnemySpawnPoint : MonoBehaviour, ISceneLoadingBarrier
 {
     /// <summary>풀 안의 한 적 인스턴스와 사망 뒤 복원할 상태를 보관합니다.</summary>
     private sealed class PoolItem
@@ -244,6 +244,9 @@ public class EnemySpawnPoint : MonoBehaviour
 
     /// <summary>풀 준비가 끝나 그룹을 바로 생성할 수 있는지 여부입니다.</summary>
     protected bool IsPoolReady => m_runtimeInitialized && !m_runtimeSynchronizationPending && AreAllSpawnRuntimesPrewarmed();
+
+    /// <summary>씬 로딩 중 필요한 적 풀 프리웜이 모두 끝났는지 여부입니다.</summary>
+    public bool IsSceneLoadingComplete => !isActiveAndEnabled || IsPoolReady;
 
     /// <summary>활성화될 때 SO 변경 이벤트를 연결하고, 재활성화라면 다음 프레임 동기화를 예약합니다.</summary>
     protected virtual void OnEnable()
@@ -975,7 +978,7 @@ public class EnemySpawnPoint : MonoBehaviour
         Transform enemyTransform = item.Enemy.transform;
         enemyTransform.SetParent(null, false);
         // 전체 회전이 아니라 Y축만 씁니다. 지점이 기울어 있어도 적은 서서 나와야 합니다.
-        enemyTransform.SetPositionAndRotation(spawnPosition, AreaRotation);
+        enemyTransform.SetPositionAndRotation(spawnPosition, SpawnGeometry.AreaRotation);
 
         // EnemyController가 먼저 사망 상태를 정리한 뒤 이 지점이 래그돌 유지 상태로 전환하도록 순서를 보장합니다.
         if (item.Health != null && item.DeathHandler != null)
@@ -1251,7 +1254,11 @@ public class EnemySpawnPoint : MonoBehaviour
     }
 
     /// <summary>생성 범위 안의 무작위 위치 하나를 뽑아 지면에 붙입니다. 최소 간격은 검사하지 않습니다.</summary>
-    private Vector3 SampleSpawnCandidate()
+    protected virtual EnemySpawnPoint SpawnGeometry => this;
+
+    private Vector3 SampleSpawnCandidate() => SpawnGeometry.SampleLocalSpawnCandidate();
+
+    private Vector3 SampleLocalSpawnCandidate()
     {
         float halfWidth = m_spawnAreaSize.x * 0.5f;
         float halfDepth = m_spawnAreaSize.y * 0.5f;

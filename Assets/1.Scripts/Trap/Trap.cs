@@ -104,6 +104,9 @@ public abstract class Trap : MonoBehaviour, IInteractable, IInteractionRequireme
     [Tooltip("청사진 상태 동안 이 함정의 모든 렌더러에 입힐 머테리얼입니다. 비워 두면 외형이 바뀌지 않습니다.")]
     [SerializeField] private Material m_blueprintMaterial;
 
+    private static Material s_unaffordableBlueprintMaterial;
+    private bool m_showingUnaffordableBlueprint;
+
     [Tooltip("청사진 상태에서 그림자를 끌지 여부입니다. 반투명한 설계도가 진한 그림자를 드리우면 어색합니다.")]
     [SerializeField] private bool m_disableShadowWhileBlueprint = true;
 
@@ -349,6 +352,11 @@ public abstract class Trap : MonoBehaviour, IInteractable, IInteractionRequireme
     {
         get
         {
+            if (TutorialFlowDirector.IsAnyRunning)
+            {
+                return default;
+            }
+
             TrapBuildCostTableSO table = CostTable;
             return table != null && table.TryGetCost(CostKind, out ResourceCost tableCost)
                 ? tableCost
@@ -361,6 +369,11 @@ public abstract class Trap : MonoBehaviour, IInteractable, IInteractionRequireme
     {
         get
         {
+            if (TutorialFlowDirector.IsAnyRunning)
+            {
+                return default;
+            }
+
             TrapBuildCostTableSO table = CostTable;
             return table != null && table.TryGetRepairCost(CostKind, out ResourceCost tableCost)
                 ? tableCost
@@ -916,20 +929,38 @@ public abstract class Trap : MonoBehaviour, IInteractable, IInteractionRequireme
     {
     }
 
-    /// <summary>
-    /// 현재 상태에 맞는 외형을 적용합니다.
-    /// </summary>
-    /// <remarks>
-    /// 머테리얼을 통째로 갈아 끼우는 이유는, 불투명 머테리얼을 <c>MaterialPropertyBlock</c>으로
-    /// 반투명하게 만들 수 없기 때문입니다. 블렌드 모드·ZWrite·렌더 큐는 머테리얼에 속한 값이라
-    /// 프로퍼티만 바꿔서는 통하지 않습니다. 같은 메시를 그대로 쓰므로 별도 청사진 메시를 만들 필요는 없습니다.
-    ///
-    /// 설치할 수 없는 청사진(<see cref="IsBuildable"/>이 거짓)은 렌더러를 꺼서 숨깁니다. 설치 구간이 아닐 때 청사진이
-    /// 보이면 플레이어가 설치할 수 있다고 오해하기 때문입니다. 설치된 함정은 항상 보입니다.
-    /// </remarks>
+    private bool ShouldShowUnaffordableBlueprint =>
+        m_blueprintMaterial != null && IsBuildable && !CanAffordBuild;
+
+    private void LateUpdate()
+    {
+        // 자원 보관소가 뒤늦게 준비되거나 무료 설치 설정이 바뀌는 경우도 반영합니다.
+        // 렌더러 머테리얼은 결과가 달라질 때만 교체합니다.
+        if (m_showingUnaffordableBlueprint != ShouldShowUnaffordableBlueprint)
+        {
+            ApplyBuildStateVisual();
+        }
+    }
+
+    /// <summary>설치된 함정은 원래 외형을 복원하고, 표시 가능한 청사진은 자원에 따라 색을 구분합니다.</summary>
+    /// <remarks>반투명 블렌드와 렌더 큐를 보존하기 위해 청사진 머테리얼을 통째로 교체합니다.</remarks>
     private void ApplyBuildStateVisual()
     {
         bool isVisible = IsBuilt || IsBuildable;
+        m_showingUnaffordableBlueprint = ShouldShowUnaffordableBlueprint;
+        Material blueprintMaterial = m_blueprintMaterial;
+        if (m_showingUnaffordableBlueprint)
+        {
+            if (s_unaffordableBlueprintMaterial == null)
+            {
+                s_unaffordableBlueprintMaterial = Resources.Load<Material>("Trap/M_TrapBlueprintUnaffordable");
+            }
+
+            if (s_unaffordableBlueprintMaterial != null)
+            {
+                blueprintMaterial = s_unaffordableBlueprintMaterial;
+            }
+        }
 
         if (m_blueprintMaterial != null && m_visualRenderers != null)
         {
@@ -947,7 +978,7 @@ public abstract class Trap : MonoBehaviour, IInteractable, IInteractionRequireme
                     var swapped = new Material[m_originalMaterials[i].Materials.Length];
                     for (int slot = 0; slot < swapped.Length; slot++)
                     {
-                        swapped[slot] = m_blueprintMaterial;
+                        swapped[slot] = blueprintMaterial;
                     }
 
                     renderer.sharedMaterials = swapped;

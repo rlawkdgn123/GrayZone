@@ -125,6 +125,13 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     [Tooltip("켜면 한 발씩 장전(IndividualRounds) 도중 사격 버튼을 새로 누를 때 장전을 멈추고 바로 사격합니다. 이미 들어간 탄약은 유지하고, 탄창이 비어 있으면 멈추지 않습니다. 스킬 장전에는 적용하지 않습니다. 기본은 꺼짐이며 청솔 샷건에서 켭니다.")]
     [SerializeField] private bool m_fireCancelsIndividualReload;
 
+    [Tooltip("켜면 IndividualRounds 탄약을 시간 간격이 아니라 ReloadShell 애니메이션 이벤트마다 1발씩 확정합니다. 이벤트를 놓친 경우에만 사이클 종료 후 안전 타이머가 남은 탄약을 채웁니다.")]
+    [SerializeField] private bool m_useIndividualReloadAnimationEvents;
+
+    [Tooltip("이벤트 기반 개별 장전 애니메이션 한 사이클에 포함된 탄약 삽입 횟수입니다. 청솔 샷건 원본 모션은 한 사이클에 4발입니다.")]
+    [Clamp(Min = 1)]
+    [SerializeField] private int m_individualReloadRoundsPerCycle = 1;
+
     [Tooltip("탄약이 최대치일 때도 재장전을 허용할지 여부입니다. 기본값은 false로, 풀 탄창에서는 재장전이 막히고 빈 장전 사운드만 재생됩니다. 디버그 용도로만 true로 켭니다.")]
     [SerializeField] private bool m_allowFullMagReload = false;
 
@@ -484,6 +491,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     private float m_activeReloadSpeedMultiplier = 1.0f;
     private float m_reloadStartTime;
     private float m_nextIndividualReloadTime;
+    private int m_activeIndividualReloadCycles = 1;
     private float m_actionSpeedMultiplier = 1.0f;
     private float m_nextDryFireTime;
     private bool m_hasRequiredReferences;
@@ -727,8 +735,17 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     /// <summary>재장전 시간입니다.</summary>
     public float ReloadTime => m_reloadTime / m_actionSpeedMultiplier;
 
-    /// <summary>현재 재장전에 적용된 스킬 전용 배율까지 반영한 실제 소요 시간입니다.</summary>
-    public float ActiveReloadDuration => ReloadTime / Mathf.Max(0.01f, m_activeReloadSpeedMultiplier);
+    /// <summary>현재 재장전에 적용된 스킬 전용 배율과 개별 장전 사이클 수를 반영한 예상 소요 시간입니다.</summary>
+    public float ActiveReloadDuration
+    {
+        get
+        {
+            float duration = ReloadTime / Mathf.Max(0.01f, m_activeReloadSpeedMultiplier);
+            return UsesIndividualReloadAnimationEvents && !m_isSkillReloading
+                ? duration * Mathf.Max(1, m_activeIndividualReloadCycles)
+                : duration;
+        }
+    }
 
     /// <summary>현재 외부 행동 속도 배율입니다.</summary>
     public float ActionSpeedMultiplier => m_actionSpeedMultiplier;
@@ -736,7 +753,29 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     /// <summary>이 총기의 재장전 방식입니다.</summary>
     public ReloadMode ReloadMode => m_reloadMode;
 
-    /// <summary>개별 장전 방식에서 탄약 1발이 들어가는 간격입니다.</summary>
+    /// <summary>개별 장전 탄약을 애니메이션의 삽입 이벤트로 확정하는지 여부입니다.</summary>
+    public bool UsesIndividualReloadAnimationEvents => m_reloadMode == ReloadMode.IndividualRounds
+        && m_useIndividualReloadAnimationEvents;
+
+    /// <summary>이벤트 기반 개별 장전 애니메이션 한 사이클의 삽입 탄약 수입니다.</summary>
+    public int IndividualReloadRoundsPerCycle => Mathf.Max(1, m_individualReloadRoundsPerCycle);
+
+    /// <summary>
+    /// 현재 재장전 클립 한 사이클이 재생되어야 하는 시간입니다. 이벤트 기반 개별 장전은 전체 장전 시간이 아니라
+    /// 4발 모션 한 사이클에 맞추며, 그 외 재장전은 기존 전체 재장전 시간에 맞춥니다.
+    /// </summary>
+    public float ReloadAnimationCycleDuration => UsesIndividualReloadAnimationEvents && !m_isSkillReloading
+        ? ReloadTime
+        : ActiveReloadDuration;
+
+    /// <summary>
+    /// 분할된 이벤트 기반 재장전 클립에 적용할 재생 배율입니다. 네 구간의 원본 합계가 m_reloadTime과 같으므로
+    /// 외부 행동 속도와 스킬 재장전 속도만 곱하면 전체 사이클이 무기 타이머와 일치합니다.
+    /// </summary>
+    public float ReloadAnimationPlaybackSpeed => Mathf.Max(0.01f, m_actionSpeedMultiplier)
+        * Mathf.Max(0.01f, m_activeReloadSpeedMultiplier);
+
+    /// <summary>타이머 기반 개별 장전 방식에서 탄약 1발이 들어가는 간격입니다.</summary>
     public float IndividualReloadInterval => m_maxBullet > 0
         ? ReloadTime / m_maxBullet
         : 0.0f;
@@ -1348,7 +1387,11 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
             SpawnBullet(targetPosition);
         }
 
-        PlaySuccessfulShotFeedback(m_firePos.position, targetPosition, !overridden);
+        PlaySuccessfulShotFeedback(
+            m_firePos.position,
+            targetPosition,
+            playTracer: !overridden,
+            playShotSound: !overridden);
         UpdateBulletUI();
         OnShotFired?.Invoke(firedShot);
 
@@ -1439,7 +1482,11 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
             firedPellets?.Add(firedShot);
         }
 
-        PlaySuccessfulShotFeedback(firedShot.Origin, firedShot.EndPoint, !overridden);
+        PlaySuccessfulShotFeedback(
+            firedShot.Origin,
+            firedShot.EndPoint,
+            playTracer: !overridden,
+            playShotSound: !overridden);
         if (!overridden)
         {
             PlayAdditionalPelletTracers();
@@ -2268,7 +2315,8 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     }
 
     /// <summary>
-    /// 재장전을 시작합니다. 개별 장전은 총 재장전 시간을 장탄량으로 나눈 간격마다 1발씩 확정합니다.
+    /// 재장전을 시작합니다. 이벤트 기반 개별 장전은 클립의 ReloadShell 이벤트마다 1발씩 확정하고,
+    /// 그 외 개별 장전은 총 재장전 시간을 장탄량으로 나눈 간격마다 1발씩 확정합니다.
     /// </summary>
     public void StartReload()
     {
@@ -2282,6 +2330,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
 
         m_isSkillReloading = false;
         m_activeReloadSpeedMultiplier = 1.0f;
+        m_activeIndividualReloadCycles = 1;
         m_isReloading = true;
         m_reloadStartTime = Time.time;
         PlayReloadSound();
@@ -2289,6 +2338,22 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
 
         if (m_reloadMode == ReloadMode.IndividualRounds)
         {
+            if (UsesIndividualReloadAnimationEvents)
+            {
+                m_activeIndividualReloadCycles = CalculateRequiredIndividualReloadCycles();
+                float fallbackDuration = CalculateAnimationEventReloadFallbackDuration();
+                if (fallbackDuration <= 0.0f)
+                {
+                    CompleteReload();
+                }
+                else
+                {
+                    Invoke(nameof(CompleteReload), fallbackDuration);
+                }
+
+                return;
+            }
+
             float interval = IndividualReloadInterval;
             m_nextIndividualReloadTime = m_reloadStartTime + interval;
 
@@ -2299,7 +2364,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
             }
         }
 
-        // 개별 장전도 빈 탄창 기준 총 재장전 시간에 마지막 탄이 확정되도록 같은 안전 타이머를 둡니다.
+        // 타이머 기반 개별 장전도 빈 탄창 기준 총 재장전 시간에 마지막 탄이 확정되도록 같은 안전 타이머를 둡니다.
         // 보통은 UpdateIndividualReload가 각 탄을 넣고, 일부만 비었다면 그보다 먼저 완료하며 이 예약을 취소합니다.
         Invoke(nameof(CompleteReload), ReloadTime);
     }
@@ -2315,6 +2380,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
 
         m_isSkillReloading = true;
         m_activeReloadSpeedMultiplier = Mathf.Max(0.01f, reloadSpeedMultiplier);
+        m_activeIndividualReloadCycles = 1;
         m_isReloading = true;
         m_reloadStartTime = Time.time;
         PlayReloadSound();
@@ -2358,6 +2424,71 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     }
 
     /// <summary>
+    /// ReloadShell 애니메이션 이벤트 한 번을 실제 탄약 1발 삽입으로 확정합니다.
+    /// </summary>
+    /// <returns>이번 이벤트로 탄약이 실제로 1발 들어갔으면 <c>true</c>입니다.</returns>
+    public bool InsertIndividualReloadRoundFromAnimation()
+    {
+        if (!m_isReloading
+            || m_isSkillReloading
+            || !UsesIndividualReloadAnimationEvents)
+        {
+            return false;
+        }
+
+        int added = AddReloadRounds(1);
+        if (added <= 0)
+        {
+            FinishReload();
+            return false;
+        }
+
+        UpdateBulletUI();
+
+        if (m_currentBullet >= m_maxBullet || !HasAmmoToReload)
+        {
+            FinishReload();
+        }
+
+        return true;
+    }
+
+    /// <summary>현재 부족 탄약을 채우기 위해 필요한 개별 장전 애니메이션 사이클 수를 계산합니다.</summary>
+    private int CalculateRequiredIndividualReloadCycles()
+    {
+        int reloadableRounds = CalculateReloadableRoundCount();
+        return reloadableRounds > 0
+            ? Mathf.CeilToInt(reloadableRounds / (float)IndividualReloadRoundsPerCycle)
+            : 0;
+    }
+
+    /// <summary>이벤트 누락 시 교착을 막는 안전 완료 타이머의 길이를 계산합니다.</summary>
+    private float CalculateAnimationEventReloadFallbackDuration()
+    {
+        int requiredCycles = CalculateRequiredIndividualReloadCycles();
+        if (requiredCycles <= 0 || ReloadTime <= 0.0f)
+        {
+            return 0.0f;
+        }
+
+        // 마지막 프레임의 이벤트와 같은 시각에 안전 타이머가 먼저 실행되는 경합을 피하도록 짧은 여유를 둡니다.
+        float graceDuration = Mathf.Max(0.1f, ReloadTime * 0.05f);
+        return requiredCycles * ReloadTime + graceDuration;
+    }
+
+    /// <summary>현재 탄창과 예비 탄약을 기준으로 실제 장전 가능한 탄약 수를 반환합니다.</summary>
+    private int CalculateReloadableRoundCount()
+    {
+        int missing = Mathf.Max(0, m_maxBullet - m_currentBullet);
+        if (m_infiniteAmmo || AmmoReserve == null)
+        {
+            return missing;
+        }
+
+        return Mathf.Min(missing, Mathf.Max(0, AmmoReserve.ReserveAmmo));
+    }
+
+    /// <summary>
     /// 개별 장전 모드의 다음 탄약 삽입 시점을 처리합니다.
     /// </summary>
     /// <remarks>
@@ -2366,7 +2497,10 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     /// </remarks>
     private void UpdateIndividualReload()
     {
-        if (!m_isReloading || m_isSkillReloading || m_reloadMode != ReloadMode.IndividualRounds)
+        if (!m_isReloading
+            || m_isSkillReloading
+            || m_reloadMode != ReloadMode.IndividualRounds
+            || UsesIndividualReloadAnimationEvents)
         {
             return;
         }
@@ -2432,6 +2566,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
         m_isReloading = false;
         m_isSkillReloading = false;
         m_activeReloadSpeedMultiplier = 1.0f;
+        m_activeIndividualReloadCycles = 1;
         UpdateBulletUI();
         OnReloadCompleted?.Invoke();
     }
@@ -2445,6 +2580,7 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
         m_isReloading = false;
         m_isSkillReloading = false;
         m_activeReloadSpeedMultiplier = 1.0f;
+        m_activeIndividualReloadCycles = 1;
         UpdateBulletUI();
     }
 
@@ -2470,8 +2606,17 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
             // 탄흔은 탄이 실제로 멈춘 지형에 남깁니다. 첫 충돌을 쓰면 적을 꿰뚫고 벽에 박혀도 벽이 깨끗합니다.
             if (m_hasSurfaceImpact)
             {
-                ResolveFeedbackEmitter()?.PlayImpact(m_surfaceImpact);
-                CombatSceneManager.Instance?.EffectManager?.PlaySurfaceResponse(m_surfaceImpact);
+                EffectManager effectManager = CombatSceneManager.Instance != null
+                    ? CombatSceneManager.Instance.EffectManager
+                    : null;
+                bool playedSurfaceImpact = effectManager != null
+                    && effectManager.PlaySurfaceResponse(m_surfaceImpact);
+
+                // 재질 전용 탄착 VFX가 없거나 풀 예산 때문에 생성하지 못했을 때만 무기 공통 효과를 대신 냅니다.
+                if (!playedSurfaceImpact)
+                {
+                    ResolveFeedbackEmitter()?.PlayImpact(m_surfaceImpact);
+                }
 
                 // 맞으면 터지는 소품(드럼통 등)은 탄이 멈춘 지형 콜라이더에서 찾습니다. 플레이어 쪽 사격만 반응시킵니다.
                 if (m_ownerFaction == Faction.Player && m_surfaceImpact.collider != null)
@@ -2913,6 +3058,26 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     }
 
     /// <summary>
+    /// 한 발씩 장전하는 무기의 탄약 삽입 피드백을 재생합니다.
+    /// </summary>
+    /// <returns>전용 피드백이 설정되어 재생을 요청했으면 <c>true</c>입니다.</returns>
+    /// <remarks>
+    /// 재장전 시작 사운드와 분리한 이유는 개별 장전이 애니메이션의 <c>ReloadShell</c> 이벤트마다
+    /// 여러 번 발생하고, 행동 속도 변화와 중간 취소도 그 이벤트 타이밍을 따라야 하기 때문입니다.
+    /// </remarks>
+    public bool PlayReloadShellSound()
+    {
+        WeaponFeedbackEmitter emitter = ResolveFeedbackEmitter();
+        if (emitter == null || !emitter.HasReloadShellFeedback)
+        {
+            return false;
+        }
+
+        emitter.PlayReloadShell();
+        return true;
+    }
+
+    /// <summary>
     /// 풀 탄창 등으로 재장전이 막혔을 때 빈 장전(드라이) 효과음을 재생합니다.
     /// </summary>
     /// <remarks>효과음 클립이 비어 있으면 아무 소리도 내지 않습니다. 사운드 배선 전이라도 호출 틀은 유지됩니다.</remarks>
@@ -2956,7 +3121,11 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
     }
 
     /// <summary>피드백 이미터가 리소스를 가지고 있으면 그쪽으로 출력하고, 없으면 기존 개별 배선 경로를 유지합니다.</summary>
-    private void PlaySuccessfulShotFeedback(Vector3 tracerStart, Vector3 tracerEnd, bool playTracer = true)
+    private void PlaySuccessfulShotFeedback(
+        Vector3 tracerStart,
+        Vector3 tracerEnd,
+        bool playTracer = true,
+        bool playShotSound = true)
     {
         if (TryUseFeedbackEmitter(out WeaponFeedbackEmitter emitter))
         {
@@ -2966,13 +3135,17 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
                 m_shellPos,
                 tracerStart,
                 tracerEnd,
-                playTracer);
+                playTracer,
+                playShotSound);
             return;
         }
 
         SpawnShell();
         SpawnMuzzleFlash();
-        PlayShootSound();
+        if (playShotSound)
+        {
+            PlayShootSound();
+        }
     }
 
     /// <summary>첫 펠릿을 제외한 나머지 산탄 경로에 트레이서를 출력합니다.</summary>
@@ -3113,12 +3286,29 @@ public class Gun : MonoBehaviour, IBalancePostProcess, ISharedBalanceReceiver
         float newReloadTime = ActiveReloadDuration;
         m_reloadStartTime = Time.time - reloadProgress * newReloadTime;
 
-        if (m_reloadMode == ReloadMode.IndividualRounds)
+        if (m_reloadMode == ReloadMode.IndividualRounds && !UsesIndividualReloadAnimationEvents)
         {
             m_nextIndividualReloadTime = Time.time + IndividualReloadInterval * nextRoundFraction;
         }
 
         CancelInvoke(nameof(CompleteReload));
+
+        if (UsesIndividualReloadAnimationEvents && !m_isSkillReloading)
+        {
+            m_activeIndividualReloadCycles = CalculateRequiredIndividualReloadCycles();
+            float fallbackDuration = CalculateAnimationEventReloadFallbackDuration();
+            if (fallbackDuration <= 0.0f)
+            {
+                CompleteReload();
+            }
+            else
+            {
+                Invoke(nameof(CompleteReload), fallbackDuration);
+            }
+
+            return;
+        }
+
         float remaining = newReloadTime * (1.0f - reloadProgress);
         if (remaining <= 0.0f)
         {

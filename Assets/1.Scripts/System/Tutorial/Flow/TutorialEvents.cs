@@ -161,6 +161,9 @@ public sealed class TutorialEvents : MonoBehaviour
     /// <summary>경로선 목표 위치로 옮길 오브젝트입니다. 처음 경로선을 띄울 때 만듭니다.</summary>
     private Transform m_pathAnchor;
 
+    private ObjectiveIndicatorController m_pathIndicator;
+    private readonly Dictionary<GameObject, ObjectiveIndicatorController> m_defensePointIndicators = new();
+
     /// <summary>가장 가까운 대상 안내에서 대상이 바뀔 때 번갈아 쓰는 두 번째 안내 기준점입니다.</summary>
     private Transform m_pathAnchorAlt;
 
@@ -283,6 +286,15 @@ public sealed class TutorialEvents : MonoBehaviour
         HideMarker();
         HidePathLine();
         HideTargetMarkers();
+        foreach (ObjectiveIndicatorController indicator in m_defensePointIndicators.Values)
+        {
+            if (indicator != null)
+            {
+                indicator.SetVisible(false);
+                Destroy(indicator.gameObject);
+            }
+        }
+        m_defensePointIndicators.Clear();
         DespawnEnemies(null, 0);
         StopCinematic();
         SetFadeAlpha(0.0f);
@@ -445,7 +457,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         if (panelPrefab != null)
         {
-            window.ShowPrefab(panelPrefab);
+            window.ShowPrefab(panelPrefab, TutorialPage.CreateWindowPage(title, body, image, hint));
         }
         else
         {
@@ -719,8 +731,8 @@ public sealed class TutorialEvents : MonoBehaviour
         m_pathTarget = position;
         m_pathArriveRadius = Mathf.Max(0.1f, arriveRadius);
         m_pathAnchor.position = position;
-        arrow.SetTarget(m_pathAnchor);
-        arrow.SetVisible(true);
+        SetPathTarget(arrow, m_pathAnchor);
+        SetPathVisible(arrow, true);
         if (m_pathArea != null)
         {
             m_pathArea.SetVisualVisible(true);
@@ -760,10 +772,7 @@ public sealed class TutorialEvents : MonoBehaviour
         StopPathWatch();
         HidePathAreaObject();
         m_pathArriveRadius = 0.0f;
-        if (m_pathArrow != null)
-        {
-            m_pathArrow.SetVisible(false);
-        }
+        SetPathVisible(m_pathArrow, false);
     }
 
     /// <summary>
@@ -801,6 +810,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         StopPathWatch();
         HidePathAreaObject();
+        SetPathVisible(arrow, false);
         m_pathWatch = StartCoroutine(WatchNearestTarget(arrow, targets, Mathf.Max(0.1f, arriveRadius)));
     }
 
@@ -854,7 +864,7 @@ public sealed class TutorialEvents : MonoBehaviour
                 anchor.position = WorldMarkerAnchor.GetBottomCenter(current.transform);
                 m_pathTarget = anchor.position;
                 m_pathArriveRadius = arriveRadius;
-                arrow.SetTarget(anchor);
+                SetPathTarget(arrow, anchor);
             }
 
             // 도착하면 경로선만 감추고, 반경을 벗어나면 다시 띄웁니다. 경계에서 깜빡이지 않도록 다시 띄우는 기준은 조금 넓게 잡습니다.
@@ -862,7 +872,7 @@ public sealed class TutorialEvents : MonoBehaviour
             if (wantShown != shown)
             {
                 shown = wantShown;
-                arrow.SetVisible(shown);
+                SetPathVisible(arrow, shown);
             }
 
             yield return null;
@@ -898,7 +908,7 @@ public sealed class TutorialEvents : MonoBehaviour
 
         StopPathWatch();
         HidePathAreaObject();
-        arrow.SetVisible(false);
+        SetPathVisible(arrow, false);
         m_pathWatch = StartCoroutine(WatchNearestEnemy(arrow, Mathf.Max(0.1f, farDistance), Mathf.Clamp(nearDistance, 0.1f, Mathf.Max(0.1f, farDistance))));
     }
 
@@ -910,7 +920,7 @@ public sealed class TutorialEvents : MonoBehaviour
             m_pathAnchor = new GameObject("TutorialPathAnchor").transform;
         }
 
-        arrow.SetTarget(m_pathAnchor);
+        SetPathTarget(arrow, m_pathAnchor);
         bool shown = false;
         EnemyHealth[] enemies = Array.Empty<EnemyHealth>();
         float nextRefreshTime = 0.0f;
@@ -956,7 +966,7 @@ public sealed class TutorialEvents : MonoBehaviour
             if (wantShown != shown)
             {
                 shown = wantShown;
-                arrow.SetVisible(shown);
+                SetPathVisible(arrow, shown);
             }
 
             yield return null;
@@ -1016,6 +1026,33 @@ public sealed class TutorialEvents : MonoBehaviour
         target.SetActive(active);
     }
 
+    [TutorialEvent("위치 사수 지점과 방향 화살표 켜기/끄기")]
+    public void SetDefensePointVisible([TutorialScenePath] string objectPath, bool active)
+    {
+        SetSceneObjectActive(objectPath, active);
+        GameObject point = FindSceneObject(objectPath);
+        if (point == null)
+        {
+            return;
+        }
+
+        m_defensePointIndicators.TryGetValue(point, out ObjectiveIndicatorController indicator);
+        if (active && indicator == null)
+        {
+            indicator = CreateOffscreenIndicator("TutorialDefensePointIndicator");
+            if (indicator != null)
+            {
+                indicator.SetTarget(point.transform);
+                m_defensePointIndicators[point] = indicator;
+            }
+        }
+
+        if (indicator != null)
+        {
+            indicator.SetVisible(active);
+        }
+    }
+
     /// <summary>하이어라키 경로가 같은 씬 오브젝트를 찾습니다. 꺼진 오브젝트도 찾습니다. 없으면 null입니다.</summary>
     public static GameObject FindSceneObject(string path)
     {
@@ -1055,6 +1092,26 @@ public sealed class TutorialEvents : MonoBehaviour
     [TutorialEvent("적 생성")]
     public void SpawnEnemies(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
     {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, false, false);
+    }
+
+    /// <summary>같은 배치의 적들에게 서로 다른 최초 Idle을 순서대로 배정해 생성합니다.</summary>
+    [TutorialEvent("적 생성 (최초 Idle 분산)")]
+    public void SpawnEnemiesWithDistinctInitialIdle(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
+    {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, true, false);
+    }
+
+    /// <summary>세 적을 플레이어 방향으로 꼭짓점이 향하는 삼각 대형에 배치하고 서로 다른 최초 Idle을 적용합니다.</summary>
+    [TutorialEvent("적 생성 (삼각 대형 + 최초 Idle 분산)")]
+    public void SpawnEnemiesInTriangleWithDistinctInitialIdle(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius)
+    {
+        SpawnEnemiesInternal(prefab, count, position, spreadRadius, targetMode, killRule, returnRadius, true, true);
+    }
+
+    /// <summary>튜토리얼 적 생성의 공통 구현입니다.</summary>
+    private void SpawnEnemiesInternal(EnemyController prefab, int count, Vector3 position, float spreadRadius, bool targetMode, TutorialTargetKillRule killRule, float returnRadius, bool distributeInitialIdle, bool useTriangleFormation)
+    {
         if (prefab == null)
         {
             Debug.LogWarning("적 생성 이벤트에 적 프리팹이 비어 있습니다.", this);
@@ -1062,10 +1119,33 @@ public sealed class TutorialEvents : MonoBehaviour
         }
 
         SquadMemberController player = SquadManager.Instance != null ? SquadManager.Instance.PlayerSquadMember : null;
+        Vector3 formationForward = player != null ? player.transform.position - position : Vector3.forward;
+        formationForward.y = 0.0f;
+        formationForward = formationForward.sqrMagnitude > 0.0001f ? formationForward.normalized : Vector3.forward;
+        Vector3 formationRight = Vector3.Cross(Vector3.up, formationForward).normalized;
+
         for (int i = 0; i < count; i++)
         {
-            Vector2 offset = spreadRadius > 0.0f ? UnityEngine.Random.insideUnitCircle * spreadRadius : Vector2.zero;
-            Vector3 spawnPosition = position + new Vector3(offset.x, 0.0f, offset.y);
+            Vector3 spawnOffset;
+            if (useTriangleFormation && count == 3 && spreadRadius > 0.0f)
+            {
+                // 중심에서 같은 거리인 정삼각형입니다. 0번 꼭짓점이 플레이어 쪽을 향합니다.
+                spawnOffset = i switch
+                {
+                    0 => formationForward * spreadRadius,
+                    1 => (-0.5f * formationForward - 0.8660254f * formationRight) * spreadRadius,
+                    _ => (-0.5f * formationForward + 0.8660254f * formationRight) * spreadRadius,
+                };
+            }
+            else
+            {
+                Vector2 randomOffset = spreadRadius > 0.0f
+                    ? UnityEngine.Random.insideUnitCircle * spreadRadius
+                    : Vector2.zero;
+                spawnOffset = new Vector3(randomOffset.x, 0.0f, randomOffset.y);
+            }
+
+            Vector3 spawnPosition = position + spawnOffset;
             if (NavMesh.SamplePosition(spawnPosition, out NavMeshHit hit, m_spawnSampleRadius, NavMesh.AllAreas))
             {
                 spawnPosition = hit.position;
@@ -1083,6 +1163,11 @@ public sealed class TutorialEvents : MonoBehaviour
             }
 
             EnemyController enemy = Instantiate(prefab, spawnPosition, rotation);
+            if (distributeInitialIdle)
+            {
+                enemy.SetInitialIdleVariant(i);
+            }
+
             SetTargetMode(enemy, targetMode, killRule, returnRadius);
             m_spawnedEnemies.Add(enemy);
         }
@@ -2103,7 +2188,7 @@ public sealed class TutorialEvents : MonoBehaviour
         }
 
         bool done = false;
-        dialogue.PlayLine(new DialogueLine(speaker, text, DialogueAdvanceMode.Auto, showSeconds), false, () => done = true);
+        dialogue.PlayLine(new DialogueLine(speaker, text, DialogueAdvanceMode.Auto, showSeconds), false, () => done = true, allowAutoAdvanceInput: true);
         while (!done)
         {
             yield return null;
@@ -2249,14 +2334,14 @@ public sealed class TutorialEvents : MonoBehaviour
                 yield return null;
             }
 
-            arrow.SetVisible(false);
+            SetPathVisible(arrow, false);
             while (IsPlayerAtPathTarget(PathReshowMargin))
             {
                 yield return null;
             }
 
-            arrow.SetTarget(m_pathAnchor);
-            arrow.SetVisible(true);
+            SetPathTarget(arrow, m_pathAnchor);
+            SetPathVisible(arrow, true);
         }
     }
 
@@ -2501,6 +2586,47 @@ public sealed class TutorialEvents : MonoBehaviour
         {
             StopCoroutine(m_pathWatch);
             m_pathWatch = null;
+        }
+    }
+
+    private void SetPathTarget(ObjectivePathArrow arrow, Transform target)
+    {
+        arrow.SetTarget(target);
+        if (m_pathIndicator == null)
+        {
+            m_pathIndicator = CreateOffscreenIndicator("TutorialPathIndicator");
+        }
+
+        if (m_pathIndicator != null)
+        {
+            m_pathIndicator.SetTarget(target);
+        }
+    }
+
+    private ObjectiveIndicatorController CreateOffscreenIndicator(string indicatorName)
+    {
+        if (m_targetMarkerPrefab == null || m_targetMarkerParent == null)
+        {
+            return null;
+        }
+
+        ObjectiveIndicatorController indicator = Instantiate(m_targetMarkerPrefab, m_targetMarkerParent);
+        indicator.name = indicatorName;
+        indicator.ShowOffscreenArrowOnly();
+        indicator.gameObject.SetActive(true);
+        return indicator;
+    }
+
+    private void SetPathVisible(ObjectivePathArrow arrow, bool visible)
+    {
+        if (arrow != null)
+        {
+            arrow.SetVisible(visible);
+        }
+
+        if (m_pathIndicator != null)
+        {
+            m_pathIndicator.SetVisible(visible);
         }
     }
 

@@ -1,0 +1,136 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &100001
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 400001}
+  - component: {fileID: 11400001}
+  m_Layer: 0
+  m_Name: BurningBody
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &400001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100001}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &11400001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2467a5782c2c4e1cac88ef4b0604b69d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::BurningBodyVisual
+  m_flame: {fileID: 1679348057962266, guid: feb4d09285788714e8498144ecedc2a4, type: 3}
+  m_rigs:
+  - avatar: {fileID: 9000000, guid: b02e22f398f45e147b8040245731c8ad, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.08975, y: 0.125066, z: -0.007386}
+      rotation: {x: 0.258009, y: -0.571972, z: 0.593654, w: -0.50384}
+      size: 0.37
+    - bone: 14
+      offset: {x: 0.00262, y: -0.084882, z: -0.026525}
+      rotation: {x: 0.596632, y: 0.21005, z: -0.456707, w: -0.625563}
+      size: 0.25
+  - avatar: {fileID: 9000000, guid: 3b9e7fa36fc18a44ab3a155ac8b538b4, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.112376, y: 0.156312, z: -0.009494}
+      rotation: {x: 0.252586, y: -0.570747, z: 0.592704, w: -0.509068}
+      size: 0.37
+    - bone: 14
+      offset: {x: -0.006044, y: -0.106379, z: -0.018336}
+      rotation: {x: 0.43591, y: -0.007434, z: -0.635805, w: -0.63693}
+      size: 0.25
+  - avatar: {fileID: 9000000, guid: 208bab7601b70c242a317f4a894569cf, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.152837, y: 0.050942, z: 0.221064}
+      rotation: {x: -0.082805, y: -0.833742, z: 0.090061, w: -0.53843}
+      size: 0.37
+    - bone: 14
+      offset: {x: -0.080859, y: 0.015181, z: 0.124628}
+      rotation: {x: 0.973366, y: -0.168012, z: -0.135571, w: 0.07714}
+      size: 0.25
+  - avatar: {fileID: 9000000, guid: bc9fbf8a081c22e44b882a89f9c97579, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.372569, y: 0.74859, z: -0.08986}
+      rotation: {x: 0.278943, y: -0.535981, z: 0.633348, w: -0.483514}
+      size: 0.4995
+    - bone: 14
+      offset: {x: 0.049544, y: -0.368729, z: -0.019697}
+      rotation: {x: 0.582622, y: 0.215685, z: -0.452681, w: -0.639618}
+      size: 0.3375
+    - bone: 15
+      offset: {x: 0.1054, y: 0.343, z: 0.1165}
+      rotation: {x: -0.661992, y: 0.040623, z: 0.654324, w: -0.363286}
+      size: 0.32
+  - avatar: {fileID: 9000000, guid: 830503505a25afb41b6e477ef0600c81, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.14827, y: 0.075388, z: 0.524378}
+      rotation: {x: 0.026856, y: -0.888151, z: 0.064653, w: -0.454189}
+      size: 0.4995
+    - bone: 14
+      offset: {x: -0.132549, y: -0.037224, z: 0.15741}
+      rotation: {x: 0.975168, y: -0.13667, z: -0.103651, w: -0.140093}
+      size: 0.3375
+    - bone: 2
+      offset: {x: -0.0856, y: 0.4954, z: 0.3251}
+      rotation: {x: -0.893048, y: 0.140715, z: 0.423402, w: -0.058273}
+      size: 0.3672
+  - avatar: {fileID: 9000000, guid: 4619b93171392834dae05da93df17752, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.05507, y: 0.043905, z: -0.149665}
+      rotation: {x: -0.120729, y: 0.423714, z: 0.068754, w: -0.895078}
+      size: 0.37
+    - bone: 14
+      offset: {x: 0.007168, y: -0.027192, z: -0.075724}
+      rotation: {x: -0.186753, y: 0.118459, z: -0.945612, w: -0.238559}
+      size: 0.25
+  - avatar: {fileID: 9000000, guid: d67c9ceaf01706540a3b22d424c567e4, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.035751, y: -0.013158, z: -0.172623}
+      rotation: {x: 0.059742, y: 0.540222, z: 0.007878, w: -0.839363}
+      size: 0.37
+    - bone: 14
+      offset: {x: 0.006721, y: 0.009582, z: -0.079925}
+      rotation: {x: -0.317952, y: 0.323534, z: -0.884165, w: -0.111736}
+      size: 0.25
+  - avatar: {fileID: 9000000, guid: 81751975af51e6044b8dcd42eb503c1f, type: 3}
+    mounts:
+    - bone: 8
+      offset: {x: -0.078129, y: 0.034472, z: -0.154782}
+      rotation: {x: -0.088793, y: 0.425459, z: 0.0548, w: -0.898943}
+      size: 0.37
+    - bone: 14
+      offset: {x: 0.017563, y: -0.041897, z: -0.066792}
+      rotation: {x: -0.169714, y: 0.050869, z: -0.955642, w: -0.235286}
+      size: 0.25

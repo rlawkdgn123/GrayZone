@@ -138,34 +138,6 @@ MonoBehaviour:
           m_bool: 0
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 0}
-      - m_method: GiveResource
-        m_args:
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 50
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-      - m_method: GiveResource
-        m_args:
-        - m_string: 
-          m_float: 0
-          m_int: 2
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 10
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
       - m_method: SetPlayerWalk
         m_args:
         - m_string: 
@@ -299,10 +271,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 1d75cdcc75a269b4886e7cf971f63008, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC5EC\uAE30\uB294 \uC0C1\uD669\uC2E4. \uBC29\uC5B4\uC120 \uC778\uADFC\uC5D0\uC11C
-          \uC18C\uC218\uC758 \uBCC0\uC774\uCCB4 \uBC18\uC751\uC744 \uD655\uC778\uD588\uC5B4.
-          \uBA3C\uC800 \uCC98\uB9AC\uD558\uACE0 \uC815\uBE44\uB97C \uC2DC\uC791\uD574
-          \uC918."
+        m_text: "\uC5EC\uAE30\uB294 \uC0C1\uD669\uC2E4.\n\uBC29\uC5B4\uC120 \uC778\uADFC\uC5D0\uC11C \uC18C\uC218\uC758\n\uBCC0\uC774\uCCB4 \uBC18\uC751\uC744 \uD655\uC778\uD588\uC5B4.\n\uBA3C\uC800 \uCC98\uB9AC\uD558\uACE0 \uC815\uBE44\uB97C \uC2DC\uC791\uD574 \uC918."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -324,8 +293,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC54C\uACA0\uC5B4. \uC11C\uD558, \uD3EC\uCC29\uB41C \uBCC0\uC774\uCCB4\uB4E4\uC744
-          \uD655\uC778\uD574 \uC918."
+        m_text: "\uC54C\uACA0\uC5B4. \uC11C\uD558,\n\uD3EC\uCC29\uB41C \uBCC0\uC774\uCCB4\uB4E4\uC744 \uD655\uC778\uD574 \uC918."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -936,50 +904,6 @@ MonoBehaviour:
           m_bool: 0
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 0}
-      - m_method: SpawnEnemies
-        m_args:
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 2990036820463330610, guid: 1f91419dc740b5b4b9e7a0492c84ced0, type: 3}
-        - m_string: 
-          m_float: 0
-          m_int: 3
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 61.71, y: 199.99, z: 63.22}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 3
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 1
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 3
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 2
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
       - m_method: SetFreeUse
         m_args:
         - m_string: 
@@ -1062,8 +986,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: c9ee43f5e45ae0949ad3d51a84a0994c, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uD130\uB110 \uC548\uCABD\uC5D0\uB3C4 \uC801\uC774 \uB354 \uC788\uC5B4\uC694.
-          \uC870\uC2EC\uD574\uC694."
+        m_text: "\uD130\uB110 \uC548\uCABD\uC5D0\uB3C4 \uC801\uC774 \uB354 \uC788\uC5B4\uC694.\n\uC870\uC2EC\uD574\uC694."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -1085,8 +1008,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uD55C \uACF3\uC5D0 \uBAB0\uB838\uC5B4. \uC218\uB958\uD0C4\uC73C\uB85C
-          \uCC98\uB9AC\uD558\uC790."
+        m_text: "\uD55C \uACF3\uC5D0 \uBAB0\uB838\uC5B4.\n\uC218\uB958\uD0C4\uC73C\uB85C \uCC98\uB9AC\uD558\uC790."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -1249,6 +1171,76 @@ MonoBehaviour:
       m_closeTriggerIds:
       - 1ed6e9b6
       m_actions:
+      - m_method: SpawnEnemiesInTriangleWithDistinctInitialIdle
+        m_args:
+        - m_string:
+          m_float: 0
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 2990036820463330610, guid: 1f91419dc740b5b4b9e7a0492c84ced0, type: 3}
+        - m_string:
+          m_float: 0
+          m_int: 3
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 0
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 61.71, y: 199.99, z: 63.22}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 3
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 0
+          m_int: 0
+          m_bool: 1
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 0
+          m_int: 3
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 2
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+      - m_method: SetEnemyTargetMode
+        m_args:
+        - m_string:
+          m_float: 0
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 2990036820463330610, guid: 1f91419dc740b5b4b9e7a0492c84ced0, type: 3}
+        - m_string:
+          m_float: 0
+          m_int: 0
+          m_bool: 1
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 0
+          m_int: 1
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
+        - m_string:
+          m_float: 2
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
       - m_method: SetFreeUse
         m_args:
         - m_string: 
@@ -1298,6 +1290,28 @@ MonoBehaviour:
       m_memberNumber: 1
       m_orderKey: 0
       m_cinematicId: 
+    - m_type: 3
+      m_dialogue:
+        m_speaker: {fileID: 0}
+        m_portrait: {fileID: 0}
+        m_text:
+        m_bubbleText:
+        m_advanceMode: 0
+        m_autoSeconds: 0
+      m_triggerId:
+      m_closeTriggerIds: []
+      m_actions: []
+      m_condition: 0
+      m_seconds: 2
+      m_enemyPrefab: {fileID: 0}
+      m_killCount: 1
+      m_areaCenter: {x: 0, y: 0, z: 0}
+      m_areaRadius: 2
+      m_areaObject:
+      m_targetId:
+      m_memberNumber: 1
+      m_orderKey: 0
+      m_cinematicId: 71b0a4e3
   - m_label: "04. \uCE90\uB9AD\uD130 \uBCC0\uACBD"
     m_lockedInputs: 128032
     m_blocks:
@@ -1333,7 +1347,7 @@ MonoBehaviour:
           m_float: 0
           m_int: 0
           m_bool: 0
-          m_vector: {x: 69.09, y: 199.95, z: 54.4}
+          m_vector: {x: 72, y: 200.02, z: 44}
           m_object: {fileID: 0}
       - m_method: ShowPathLine
         m_args:
@@ -1341,7 +1355,7 @@ MonoBehaviour:
           m_float: 0
           m_int: 0
           m_bool: 0
-          m_vector: {x: 69.09, y: 199.95, z: 54.4}
+          m_vector: {x: 72, y: 200.02, z: 44}
           m_object: {fileID: 0}
         - m_string: 
           m_float: 3
@@ -1371,7 +1385,7 @@ MonoBehaviour:
       m_seconds: 2
       m_enemyPrefab: {fileID: 0}
       m_killCount: 1
-      m_areaCenter: {x: 69.09, y: 199.95, z: 54.4}
+      m_areaCenter: {x: 72, y: 200.02, z: 44}
       m_areaRadius: 3
       m_areaObject: ----- Event -----/TutorialArriveAreas/Arrive_Bridge
       m_targetId: 
@@ -1382,8 +1396,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC774\uC81C \uB0A8\uC740 \uAC74 \uB2E4\uB9AC \uCABD\uC774\uC57C.
-          \uC774\uB3D9\uD558\uC790."
+        m_text: "\uC774\uC81C \uB0A8\uC740 \uAC74 \uB2E4\uB9AC \uCABD\uC774\uC57C.\n\uC774\uB3D9\uD558\uC790."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -1411,7 +1424,15 @@ MonoBehaviour:
         m_autoSeconds: 0
       m_triggerId: ee8ff67e
       m_closeTriggerIds: []
-      m_actions: []
+      m_actions:
+      - m_method: ShowBanner
+        m_args:
+        - m_string: "G키를 다시 눌러 투척물을 집어넣으실 수 있습니다."
+          m_float: 0
+          m_int: 0
+          m_bool: 0
+          m_vector: {x: 0, y: 0, z: 0}
+          m_object: {fileID: 0}
       m_condition: 0
       m_seconds: 2
       m_enemyPrefab: {fileID: 0}
@@ -1477,10 +1498,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC774\uB3D9 \uC911 \uC801 \uBC1C\uACAC! \uBE14\uB85C\uD130\uC57C.
-          \uBCC0\uC774\uCCB4\uB294 \uC720\uD615\uB9C8\uB2E4 \uC6C0\uC9C1\uC784\uACFC
-          \uC704\uD611 \uBC29\uC2DD\uC774 \uB2E4\uB974\uB2C8 \uBC29\uC2EC\uD558\uC9C0
-          \uB9C8."
+        m_text: "\uC774\uB3D9 \uC911 \uC801 \uBC1C\uACAC! \uBE14\uB85C\uD130\uC57C.\n\uBCC0\uC774\uCCB4\uB294 \uC720\uD615\uB9C8\uB2E4 \uC6C0\uC9C1\uC784\uACFC\n\uC704\uD611 \uBC29\uC2DD\uC774 \uB2E4\uB974\uB2C8 \uBC29\uC2EC\uD558\uC9C0 \uB9C8."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -1502,8 +1520,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC7A0\uAE50, \uC5B8\uB2C8! \uC774\uBC88\uC5D4 \uB0B4\uAC00 \uD560\uAC8C.
-          \uBCF4\uC5EC \uC904 \uAC8C \uC788\uAC70\uB4E0!"
+        m_text: "\uC7A0\uAE50, \uC5B8\uB2C8! \uC774\uBC88\uC5D4 \uB0B4\uAC00 \uD560\uAC8C.\n\uBCF4\uC5EC \uC904 \uAC8C \uC788\uAC70\uB4E0!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -1710,32 +1727,6 @@ MonoBehaviour:
       m_triggerId: f7875cf0
       m_closeTriggerIds: []
       m_actions:
-      - m_method: SetEnemyTargetMode
-        m_args:
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 2990036820463330610, guid: 1f91419dc740b5b4b9e7a0492c84ced0, type: 3}
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 1
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 1
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 2
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
       - m_method: ShowPathLineToNearestEnemyWhenFar
         m_args:
         - m_string: 
@@ -2201,8 +2192,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: c9ee43f5e45ae0949ad3d51a84a0994c, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB4E0\uB4E0\uD558\uB124\uC694. \uC801\uC774 \uBAB0\uB824\uC640\uB3C4
-          \uC798 \uB9C9\uC544\uB0BC \uC218 \uC788\uACA0\uB294\uAC78\uC694."
+        m_text: "\uB4E0\uB4E0\uD558\uB124\uC694. \uC801\uC774 \uBAB0\uB824\uC640\uB3C4\n\uC798 \uB9C9\uC544\uB0BC \uC218 \uC788\uACA0\uB294\uAC78\uC694."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -2246,8 +2236,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uD5E4\uD5E4, \uADF8\uB807\uC9C0? \uADF8\uB7FC \uC774\uC81C \uC815\uBE44\uD558\uB7EC
-          \uAC00\uC790!"
+        m_text: "\uD5E4\uD5E4, \uADF8\uB807\uC9C0?\n\uADF8\uB7FC \uC774\uC81C \uC815\uBE44\uD558\uB7EC \uAC00\uC790!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -2272,8 +2261,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC88B\uC544. \uC774\uCBE4\uC5D0 \uD568\uC815\uB4E4\uC744 \uBC30\uCE58\uD558\uACE0,
-          \uB2F3\uC740 \uAC83\uB4E4\uC740 \uC218\uB9AC\uD558\uC790."
+        m_text: "\uC88B\uC544. \uC774\uCBE4\uC5D0 \uD568\uC815\uB4E4\uC744 \uBC30\uCE58\uD558\uACE0,\n\uB2F3\uC740 \uAC83\uB4E4\uC740 \uC218\uB9AC\uD558\uC790."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -2295,8 +2283,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC88B\uC544. \uB2E4\uB9AC\uCABD \uC124\uCE58\uB791 \uBCF4\uC218\uB294
-          \uB0B4\uAC00 \uB9E1\uC744\uAC8C!"
+        m_text: "\uC88B\uC544. \uB2E4\uB9AC\uCABD \uC124\uCE58\uB791 \uBCF4\uC218\uB294\n\uB0B4\uAC00 \uB9E1\uC744\uAC8C!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -2745,8 +2732,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uD568\uC815 \uC124\uCE58\uB294 \uB05D\uB09C \uAC83 \uAC19\uB124.
-          \uC774\uB3D9\uD558\uC790."
+        m_text: "\uD568\uC815 \uC124\uCE58\uB294 \uB05D\uB09C \uAC83 \uAC19\uB124.\n\uC774\uB3D9\uD558\uC790."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3117,8 +3103,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC73C\uC73D... \uC774 \uC790\uC2DD\uB4E4\uC774 \uAC11\uC790\uAE30
-          \uB098\uD0C0\uB098\uC11C \uC9C0\uB8B0 \uD3ED\uBC1C\uC5D0 \uAC19\uC774 \uD718\uB9D0\uB838\uC5B4..."
+        m_text: "\uC73C\uC73D... \uC774 \uC790\uC2DD\uB4E4\uC774 \uAC11\uC790\uAE30\n\uB098\uD0C0\uB098\uC11C \uC9C0\uB8B0 \uD3ED\uBC1C\uC5D0\n\uAC19\uC774 \uD718\uB9D0\uB838\uC5B4..."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3140,7 +3125,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: c9ee43f5e45ae0949ad3d51a84a0994c, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uAC00\uB9CC\uD788 \uC788\uC73C\uC138\uC694. \uC81C\uAC00 \uCE58\uB8CC\uD574\uB4DC\uB9B4\uAC8C\uC694!"
+        m_text: "\uAC00\uB9CC\uD788 \uC788\uC73C\uC138\uC694.\n\uC81C\uAC00 \uCE58\uB8CC\uD574\uB4DC\uB9B4\uAC8C\uC694!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3315,8 +3300,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: c9ee43f5e45ae0949ad3d51a84a0994c, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC6B0\uC120 \uCC98\uCE58\uB294  \uC644\uB8CC\uD588\uC5B4\uC694.
-          \uAC78\uC73C\uC2E4 \uC218 \uC788\uC73C\uC2DC\uACA0\uC5B4\uC694?"
+        m_text: "\uC6B0\uC120 \uCC98\uCE58\uB294  \uC644\uB8CC\uD588\uC5B4\uC694.\n\uAC78\uC73C\uC2E4 \uC218 \uC788\uC73C\uC2DC\uACA0\uC5B4\uC694?"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3360,8 +3344,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: c9ee43f5e45ae0949ad3d51a84a0994c, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB108\uBB34 \uC544\uD504\uC2DC\uBA74 \uAF2D \uB9D0\uC500\uD574\uC8FC\uC154\uC57C
-          \uD574\uC694!"
+        m_text: "\uB108\uBB34 \uC544\uD504\uC2DC\uBA74\n\uAF2D \uB9D0\uC500\uD574\uC8FC\uC154\uC57C \uD574\uC694!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3383,8 +3366,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uBB34\uB9AC\uD558\uC9C0 \uB9C8. \uC0C1\uD0DC\uAC00 \uB098\uBE60\uC9C0\uBA74
-          \uBC14\uB85C \uB9D0\uD574."
+        m_text: "\uBB34\uB9AC\uD558\uC9C0 \uB9C8.\n\uC0C1\uD0DC\uAC00 \uB098\uBE60\uC9C0\uBA74 \uBC14\uB85C \uB9D0\uD574."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3493,8 +3475,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC774\uC81C \uC815\uBB38\uB9CC \uC218\uB9AC\uD558\uBA74 \uB3FC.
-          \uB9C8\uCE58\uACE0 \uBCF5\uADC0\uD558\uC790."
+        m_text: "\uC774\uC81C \uC815\uBB38\uB9CC \uC218\uB9AC\uD558\uBA74 \uB3FC.\n\uB9C8\uCE58\uACE0 \uBCF5\uADC0\uD558\uC790."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3671,10 +3652,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 1d75cdcc75a269b4886e7cf971f63008, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB098\uB9B0! \uB4E4\uB824? \uC9C0\uAE08 \uAE34\uAE09\uD55C \uC0C1\uD669\uC774\uC57C!
-          \uB300\uADDC\uBAA8 \uBCC0\uC774\uCCB4\uAC00 \uC811\uADFC \uC911\uC778 \uAC8C
-          \uD655\uC778\uB418\uC5C8\uC5B4! \uC815\uBE44\uB294 \uC5B4\uB514\uAE4C\uC9C0
-          \uB05D\uB0AC\uC5B4?"
+        m_text: "\uB098\uB9B0! \uB4E4\uB824? \uC9C0\uAE08 \uAE34\uAE09\uD55C \uC0C1\uD669\uC774\uC57C!\n\uB300\uADDC\uBAA8 \uBCC0\uC774\uCCB4\uAC00 \uC811\uADFC \uC911\uC778 \uAC8C\n\uD655\uC778\uB418\uC5C8\uC5B4! \uC815\uBE44\uB294 \uC5B4\uB514\uAE4C\uC9C0 \uB05D\uB0AC\uC5B4?"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3696,8 +3674,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uD568\uC815 \uC124\uCE58\uB294 \uB05D\uB0AC\uC5B4. \uC815\uBB38
-          \uC218\uB9AC\uB97C \uD574\uC57C \uD574."
+        m_text: "\uD568\uC815 \uC124\uCE58\uB294 \uB05D\uB0AC\uC5B4.\n\uC815\uBB38 \uC218\uB9AC\uB97C \uD574\uC57C \uD574."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3719,10 +3696,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 1d75cdcc75a269b4886e7cf971f63008, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB188\uB4E4\uC774 \uC624\uAE30 \uC804\uC5D0 \uC218\uB9AC\uB97C
-          \uB9C8\uCCD0\uC57C \uD574. \uB2E4\uB978 \uBC29\uBA74 \uC0C1\uD669\uC740
-          \uB0B4\uAC00 \uD655\uC778\uD560\uAC8C. \uB108\uD76C\uB294 \uADF8\uCABD
-          \uBC29\uC5B4\uC120\uC744 \uC9C0\uCF1C \uC918."
+        m_text: "\uB188\uB4E4\uC774 \uC624\uAE30 \uC804\uC5D0 \uC218\uB9AC\uB97C \uB9C8\uCCD0\uC57C \uD574.\n\uB2E4\uB978 \uBC29\uBA74 \uC0C1\uD669\uC740 \uB0B4\uAC00 \uD655\uC778\uD560\uAC8C.\n\uB108\uD76C\uB294 \uADF8\uCABD \uBC29\uC5B4\uC120\uC744 \uC9C0\uCF1C \uC918."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3788,8 +3762,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB098\uB791 \uC11C\uD558\uAC00 \uC591\uCABD\uC744 \uB9E1\uC744\uAC8C.
-          \uC194\uC774\uB294 \uC815\uBB38\uC744 \uC218\uB9AC\uD574 \uC918."
+        m_text: "\uB098\uB791 \uC11C\uD558\uAC00 \uC591\uCABD\uC744 \uB9E1\uC744\uAC8C.\n\uC194\uC774\uB294 \uC815\uBB38\uC744 \uC218\uB9AC\uD574 \uC918."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -3861,7 +3834,7 @@ MonoBehaviour:
           m_bool: 0
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 7244907705271809186, guid: 30d5484923d412443a256ab1629b21f1, type: 3}
-      - m_method: SetSceneObjectActive
+      - m_method: SetDefensePointVisible
         m_args:
         - m_string: ----- Event -----/Defense Point1
           m_float: 0
@@ -3875,7 +3848,7 @@ MonoBehaviour:
           m_bool: 1
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 0}
-      - m_method: SetSceneObjectActive
+      - m_method: SetDefensePointVisible
         m_args:
         - m_string: ----- Event -----/Defense Point2
           m_float: 0
@@ -4032,7 +4005,7 @@ MonoBehaviour:
       - d32bbc0f
       - b05ce283
       m_actions:
-      - m_method: SetSceneObjectActive
+      - m_method: SetDefensePointVisible
         m_args:
         - m_string: ----- Event -----/Defense Point1
           m_float: 0
@@ -4046,7 +4019,7 @@ MonoBehaviour:
           m_bool: 0
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 0}
-      - m_method: SetSceneObjectActive
+      - m_method: SetDefensePointVisible
         m_args:
         - m_string: ----- Event -----/Defense Point2
           m_float: 0
@@ -4078,8 +4051,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uB458 \uB2E4 \uC790\uB9AC \uC7A1\uC558\uC9C0? \uADF8\uB7FC \uC218\uB9AC\uB294
-          \uB098\uD55C\uD14C \uB9E1\uACA8!"
+        m_text: "\uB458 \uB2E4 \uC790\uB9AC \uC7A1\uC558\uC9C0?\n\uADF8\uB7FC \uC218\uB9AC\uB294 \uB098\uD55C\uD14C \uB9E1\uACA8!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -4101,8 +4073,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 83c1000525abcd94eba7494290f44033, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uADF8\uB798. \uC218\uB9AC\uC5D0 \uC9D1\uC911\uD574 \uC918. \uC6B0\uB9AC\uAC00
-          \uC9C0\uCF1C \uC904\uAC8C."
+        m_text: "\uADF8\uB798. \uC218\uB9AC\uC5D0 \uC9D1\uC911\uD574 \uC918.\n\uC6B0\uB9AC\uAC00 \uC9C0\uCF1C \uC904\uAC8C."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -4252,20 +4223,6 @@ MonoBehaviour:
           m_bool: 1
           m_vector: {x: 0, y: 0, z: 0}
           m_object: {fileID: 0}
-      - m_method: GiveResource
-        m_args:
-        - m_string: 
-          m_float: 0
-          m_int: 0
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
-        - m_string: 
-          m_float: 0
-          m_int: 10
-          m_bool: 0
-          m_vector: {x: 0, y: 0, z: 0}
-          m_object: {fileID: 0}
       - m_method: SetObjective
         m_args:
         - m_string: 
@@ -4380,8 +4337,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 5a79809b359003b458c6c3cec59db0cb, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC0DD\uAC01\uBCF4\uB2E4 \uC190\uC0C1\uC774 \uC801\uB124. \uC88B\uC544,
-          \uC218\uB9AC \uB05D!"
+        m_text: "\uC0DD\uAC01\uBCF4\uB2E4 \uC190\uC0C1\uC774 \uC801\uB124.\n\uC88B\uC544, \uC218\uB9AC \uB05D!"
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0
@@ -4624,10 +4580,7 @@ MonoBehaviour:
       m_dialogue:
         m_speaker: {fileID: 11400000, guid: 1d75cdcc75a269b4886e7cf971f63008, type: 2}
         m_portrait: {fileID: 0}
-        m_text: "\uC218\uB9AC \uC644\uB8CC \uD655\uC778\uD588\uC5B4. \uC774\uC81C
-          \uC811\uADFC\uD558\uB294 \uBCC0\uC774\uCCB4\uB97C \uB9C9\uC544 \uC918.
-          \uB2E4\uC74C \uC815\uBE44 \uC2DC\uAC04\uC5D0\uB294 \uD568\uC815\uACFC \uC815\uBB38
-          \uC0C1\uD0DC\uB97C \uB2E4\uC2DC \uD655\uC778\uD558\uACE0."
+        m_text: "\uC218\uB9AC \uC644\uB8CC \uD655\uC778\uD588\uC5B4.\n\uC774\uC81C \uC811\uADFC\uD558\uB294 \uBCC0\uC774\uCCB4\uB97C \uB9C9\uC544 \uC918.\n\uB2E4\uC74C \uC815\uBE44 \uC2DC\uAC04\uC5D0\uB294\n\uD568\uC815\uACFC \uC815\uBB38 \uC0C1\uD0DC\uB97C \uB2E4\uC2DC \uD655\uC778\uD558\uACE0."
         m_bubbleText: 
         m_advanceMode: 1
         m_autoSeconds: 0

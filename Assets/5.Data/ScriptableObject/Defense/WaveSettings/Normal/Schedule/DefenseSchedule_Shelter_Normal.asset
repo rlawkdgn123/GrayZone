@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 975579238e6fdea4db0c7d17d5686d1b, type: 3}
+  m_Name: DefenseSchedule_Shelter_Normal
+  m_EditorClassIdentifier: Assembly-CSharp::DefenseScheduleSO
+  m_stages:
+  - {fileID: 11400000, guid: b024ba1a43a430a44b0ce5d63489c548, type: 2}
+  - {fileID: 11400000, guid: 7e78804a87419184c8a64326ec7f713e, type: 2}

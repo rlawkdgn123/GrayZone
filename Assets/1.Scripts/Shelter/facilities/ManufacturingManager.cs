@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -114,6 +114,9 @@ public sealed class ManufacturingManager : MonoBehaviour, IFacilityUpgradeable, 
 
     /// <summary>즉시 제작이 성공해 결과 입고와 슬롯 비활성화까지 완료됐을 때 발생합니다.</summary>
     public event Action CraftCompleted;
+
+    // 레시피, 실제 입고 수량, 입고 직후의 보유 수량. 요청·재고 갱신만으로는 발생하지 않습니다.
+    public event Action<ManufacturingRecipeDefinition, int, int> ImmediateResultStored;
 
     public string FacilityId
     {
@@ -301,6 +304,33 @@ public sealed class ManufacturingManager : MonoBehaviour, IFacilityUpgradeable, 
         }
 
         return false;
+    }
+
+    public static int? GetFirstMaterialUnitCost(ManufacturingRecipeDefinition recipe)
+    {
+        if (recipe == null || !TryBuildQuantityCost(recipe.BuildUnitCost(), 1, out CostBundle unitCost) || unitCost.IsFree)
+            return null;
+
+        return unitCost.Costs[0].Amount;
+    }
+
+    /// <summary>현재 보유 재료와 주문 한도로 제작 가능한 최대 배치 수입니다.</summary>
+    public int GetMaxAffordableBatchCount(ManufacturingRecipeDefinition recipe)
+    {
+        if (recipe == null || !recipe.HasValidResult
+            || !TryGetContext(out _, out StorageFacility storage, out _)
+            || !TryBuildQuantityCost(recipe.BuildUnitCost(), 1, out CostBundle unitCost))
+        {
+            return 0;
+        }
+
+        int maxCount = Mathf.Min(maxOrderQuantity, int.MaxValue / recipe.ResultQuantityPerBatch);
+        foreach (ResourceCost cost in unitCost.Costs)
+        {
+            maxCount = Mathf.Min(maxCount, storage.GetResourceAmount(cost.ResourceId) / cost.Amount);
+        }
+
+        return Mathf.Max(0, maxCount);
     }
 
     /// <summary>
@@ -596,8 +626,12 @@ public sealed class ManufacturingManager : MonoBehaviour, IFacilityUpgradeable, 
             return false;
         }
 
+        int owned = recipe.ResultKind == ManufacturingResultKind.Resource
+            ? storage.GetResourceAmount(recipe.ResultDefinitionId)
+            : storage.GetItemQuantity(recipe.ResultDefinitionId);
         dataManager.MarkDirty();
         NotifyJobsChanged();
+        ImmediateResultStored?.Invoke(recipe, totalResultQuantity, owned);
         CraftCompleted?.Invoke();
         return true;
     }

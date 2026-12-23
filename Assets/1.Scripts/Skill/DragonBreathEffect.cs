@@ -71,6 +71,17 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
              "Fire 계열 VFX는 위(+Y)로 솟으므로 X 90을 줘서 눕혀야 총구 앞으로 퍼집니다. +Z로 만든 프리팹은 0으로 둡니다.")]
     [SerializeField] private Vector3 m_visualEffectRotation = new Vector3(90.0f, 0.0f, 0.0f);
 
+    [Tooltip("용숨결탄이 총구에서 실제 착탄점까지 이동할 때 재생할 전용 Trail 프리팹입니다. " +
+             "BulletTrailVisual이 있으면 벽이나 적에게 닿은 지점까지의 경로를 자동으로 전달합니다.")]
+    [SerializeField] private GameObject m_trailEffectPrefab;
+
+    [Tooltip("Trail 프리팹의 제작 축을 실제 발사 방향(+Z)에 맞추기 위한 로컬 회전 보정(도)입니다.")]
+    [SerializeField] private Vector3 m_trailEffectRotation;
+
+    [Tooltip("용숨결탄 전용 Trail 오브젝트를 유지할 최대 시간(초)입니다. 실제 선은 BulletTrailVisual의 이동 시간이 끝나면 먼저 숨습니다.")]
+    [Min(0.01f)]
+    [SerializeField] private float m_trailEffectLifetime = 0.28f;
+
     [Tooltip("불길이 닿은 지점에서 재생할 착탄 스파크 프리팹입니다(선택). +Z가 맞은 면의 바깥쪽을 향하도록 생성합니다. " +
              "비어 있으면 착탄 효과를 재생하지 않습니다.")]
     [SerializeField] private GameObject m_impactEffectPrefab;
@@ -103,6 +114,10 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
     private readonly RaycastHit[] m_traceHits = new RaycastHit[16];
 
     private readonly HashSet<IDamageable> m_damagedTargets = new HashSet<IDamageable>();
+
+    /// <summary>이번 용숨결 판정 동안만 켠 부위별 히트박스 묶음입니다.</summary>
+    private readonly List<HitboxGroup> m_openedHitboxGroups = new List<HitboxGroup>();
+
     private ParticleSystem m_particles;
     private Material m_runtimeParticleMaterial;
     private Faction m_ownerFaction;
@@ -199,6 +214,27 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
 
         // 사격 프레임에만 판정하므로 생성 전에 범위 안에 있던 대상도 확실히 잡습니다.
         Physics.SyncTransforms();
+        OpenHitboxesForDamageVolume(origin, direction);
+
+        try
+        {
+            if (m_openedHitboxGroups.Count > 0)
+            {
+                // 이 프로젝트는 autoSyncTransforms가 꺼져 있습니다. 방금 켠 뼈 히트박스를 현재 애니메이션 자세로 옮긴 뒤 판정합니다.
+                Physics.SyncTransforms();
+            }
+
+            ResolveDamageAndVisuals(origin, direction);
+        }
+        finally
+        {
+            CloseOpenedHitboxes();
+        }
+    }
+
+    /// <summary>벽에 잘린 원뿔 피해, 착탄 범위 피해와 이에 대응하는 시각 효과를 한 번에 처리합니다.</summary>
+    private void ResolveDamageAndVisuals(Vector3 origin, Vector3 direction)
+    {
         TraceBreath(origin, direction, out float reach, out bool hasImpact, out RaycastHit impact);
 
         // 레이는 조준선 한 줄이라 원뿔에 걸린 적을 빗나가기 쉽습니다. 원뿔에 맞은 적이 레이 착탄보다 가까우면
@@ -215,14 +251,27 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
             hasImpact = true;
         }
 
+        Vector3 visualEnd = hasImpact
+            ? GetImpactPoint(origin, direction, impact)
+            : origin + direction * reach;
+
+        if (m_trailEffectPrefab != null)
+        {
+            FeedbackPlaybackUtility.SpawnTracer(
+                m_trailEffectPrefab,
+                origin,
+                visualEnd,
+                Mathf.Max(0.01f, m_trailEffectLifetime),
+                m_trailEffectRotation);
+        }
+
         if (hasImpact)
         {
-            Vector3 impactPoint = GetImpactPoint(origin, direction, impact);
-            ApplyImpactSplashDamage(impactPoint, impact.distance);
+            ApplyImpactSplashDamage(visualEnd, impact.distance);
 
             if (m_impactEffectPrefab != null)
             {
-                SpawnImpactVisual(origin, direction, impact, impactPoint);
+                SpawnImpactVisual(origin, direction, impact, visualEnd);
             }
         }
 
@@ -235,6 +284,82 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
                 DrawDebugSphere(GetImpactPoint(origin, direction, impact), GetImpactDamageRadius(impact.distance), duration);
             }
         }
+    }
+
+    /// <summary>
+    /// 원뿔과 최대 착탄 범위 주변 유닛의 부위 히트박스를 이번 발사 동안만 켭니다.
+    /// </summary>
+    /// <remarks>
+    /// 일반탄은 레이 한 줄을 따라 후보를 찾지만 용숨결은 부피 판정이므로, 전체 피해 부피를 감싸는 상자로
+    /// HitDetectVolume을 먼저 찾습니다. 최종 명중 여부는 아래 원뿔·구체 판정이 실제 부위 히트박스로 다시 검사합니다.
+    /// </remarks>
+    private void OpenHitboxesForDamageVolume(Vector3 origin, Vector3 direction)
+    {
+        CloseOpenedHitboxes();
+
+        int hitDetectMask = m_sourceGun != null ? m_sourceGun.HitDetectLayerMask.value : 0;
+        if (hitDetectMask == 0)
+        {
+            int hitDetectLayer = LayerMask.NameToLayer("EnemyHitDetect");
+            if (hitDetectLayer < 0)
+            {
+                return;
+            }
+
+            hitDetectMask = 1 << hitDetectLayer;
+        }
+
+        float impactRadius = GetImpactDamageRadius(DamageRange);
+        float broadRadius = Mathf.Max(DamageStartRadius, DamageEndRadius) + impactRadius;
+        float halfLength = DamageRange * 0.5f + impactRadius;
+        Vector3 center = origin + direction * (DamageRange * 0.5f);
+        Vector3 halfExtents = new Vector3(broadRadius, broadRadius, halfLength);
+        Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
+
+        Collider[] candidates = Physics.OverlapBox(
+            center,
+            halfExtents,
+            rotation,
+            hitDetectMask,
+            QueryTriggerInteraction.Collide);
+
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            Collider candidate = candidates[i];
+            if (candidate == null || (m_attacker != null && candidate.transform.IsChildOf(m_attacker.transform)))
+            {
+                continue;
+            }
+
+            HitboxGroup group = candidate.GetComponentInParent<HitboxGroup>();
+            if (group == null || !group.IsUsable || m_openedHitboxGroups.Contains(group))
+            {
+                continue;
+            }
+
+            // 이미 다른 판정이 열어 둔 묶음은 우리가 닫으면 안 됩니다.
+            if (group.EnabledHitboxCount > 0)
+            {
+                continue;
+            }
+
+            group.SetHitboxesEnabled(true);
+            if (group.EnabledHitboxCount > 0)
+            {
+                m_openedHitboxGroups.Add(group);
+            }
+        }
+    }
+
+    /// <summary>이번 용숨결 판정이 직접 켠 부위 히트박스만 다시 끕니다.</summary>
+    private void CloseOpenedHitboxes()
+    {
+        for (int i = 0; i < m_openedHitboxGroups.Count; i++)
+        {
+            m_openedHitboxGroups[i]?.SetHitboxesEnabled(false);
+        }
+
+        m_openedHitboxGroups.Clear();
     }
 
     /// <summary>
@@ -289,8 +414,8 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
 
     /// <summary>OverlapBox로 후보를 모은 뒤 축 방향과 원뿔 반지름을 검사해 원뿔 안 대상만 피해 처리합니다.</summary>
     /// <remarks>
-    /// 트리거는 후보에서 뺍니다. 적에게는 몸보다 훨씬 큰 감지용 트리거(HitDetectVolume, 반경 약 1.7m)와 접촉 센서가 있어,
-    /// 트리거까지 보면 원뿔 밖의 적이 맞습니다. 실제 몸 콜라이더만 판정합니다(부위 히트박스는 평소 꺼져 있습니다).
+    /// 트리거 중에서는 <see cref="Hitbox"/>만 후보로 인정합니다. 몸보다 큰 HitDetectVolume과 접촉 센서는 건너뛰고,
+    /// 이번 판정을 위해 임시로 켠 실제 머리·가슴·사지 히트박스는 포함합니다.
     /// </remarks>
     /// <returns>원뿔 안에 맞을 수 있는 대상(적 몸)이 있었으면 true입니다.</returns>
     /// <param name="nearestHitPoint">그중 총구에서 가장 가까운 대상의, 총구 축에 가장 가까운 표면 지점입니다.</param>
@@ -310,12 +435,13 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
             halfExtents,
             rotation,
             m_damageLayerMask,
-            QueryTriggerInteraction.Ignore);
+            QueryTriggerInteraction.Collide);
 
         for (int i = 0; i < overlaps.Length; i++)
         {
             Collider candidate = overlaps[i];
-            if (candidate == null || !IntersectsCone(candidate, origin, direction, reach, out float axial))
+            if (!IsDamageGeometry(candidate)
+                || !IntersectsCone(candidate, origin, direction, reach, out float axial))
             {
                 continue;
             }
@@ -354,11 +480,11 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
             return;
         }
 
-        // 원뿔과 같은 이유로 트리거는 빼고 몸 콜라이더만 봅니다.
-        Collider[] overlaps = Physics.OverlapSphere(point, radius, m_damageLayerMask, QueryTriggerInteraction.Ignore);
+        // 감지·접촉 트리거는 빼고, 이번 발사 동안 켠 실제 부위 히트박스 트리거만 포함합니다.
+        Collider[] overlaps = Physics.OverlapSphere(point, radius, m_damageLayerMask, QueryTriggerInteraction.Collide);
         for (int i = 0; i < overlaps.Length; i++)
         {
-            if (overlaps[i] != null)
+            if (IsDamageGeometry(overlaps[i]))
             {
                 TryDamage(overlaps[i], impactDistance, point);
             }
@@ -396,6 +522,12 @@ public sealed class DragonBreathEffect : MonoBehaviour, IBalancePostProcess
         float radius = GetConeRadius(axial);
         Vector3 radial = closest - (origin + direction * axial);
         return radial.sqrMagnitude <= radius * radius;
+    }
+
+    /// <summary>실제 피해 표면인지 확인합니다. 비트리거 몸체와 부위별 <see cref="Hitbox"/> 트리거만 허용합니다.</summary>
+    private static bool IsDamageGeometry(Collider candidate)
+    {
+        return candidate != null && (!candidate.isTrigger || candidate.GetComponent<Hitbox>() != null);
     }
 
     /// <summary>

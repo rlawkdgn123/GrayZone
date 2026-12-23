@@ -103,14 +103,29 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     [SerializeField] private float rotationSpeed = 200f;
 
     [Header("Idle Variation")]
-    [Tooltip("대기 동작 혼합 비율의 최솟값입니다. 개체마다 이 범위에서 한 번 뽑아 고정합니다.")]
+    [Tooltip("대기 동작 선택값의 최솟값입니다.")]
     [SerializeField] private float idleTypeMin = 0f;
 
-    [Tooltip("대기 동작 혼합 비율의 최댓값입니다. 최솟값과 같으면 모든 개체가 같은 대기 동작을 씁니다.")]
+    [Tooltip("대기 동작 선택값의 최댓값입니다. 최솟값과 같으면 모든 개체가 같은 대기 동작을 씁니다.")]
     [SerializeField] private float idleTypeMax = 1f;
 
-    /// <summary>이 개체가 쓰는 대기 동작 혼합 비율입니다. 초기화 때 한 번 뽑아 바뀌지 않습니다.</summary>
+    [Tooltip("Idle 블렌드 트리에 등록된 대기 동작 수입니다.")]
+    [Min(1)]
+    [SerializeField] private int idleVariantCount = 1;
+
+    [Tooltip("활성화하면 대기 동작 한 사이클이 끝날 때 다음 대기 동작을 다시 추첨합니다.")]
+    [SerializeField] private bool cycleIdleVariants;
+
+    /// <summary>이 개체가 현재 사용하는 대기 동작 선택값입니다.</summary>
     public float IdleType { get; private set; }
+
+    private const float IdleVariantBlendDuration = 0.15f;
+    private const float IdleSpeedThreshold = 0.01f;
+
+    private int m_idleVariantIndex = -1;
+    private int m_pendingInitialIdleVariantIndex = -1;
+    private bool m_idleCycleActive;
+    private int m_idleLoopIndex;
 
     [Header("Detect")]
     [Tooltip("대상을 처음 발견했을 때 경계 상태에 머무는 시간(초)입니다.")]
@@ -386,7 +401,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     private bool m_isDefenseSpawn;
 
     /// <summary>현재 방어전 생성 개체가 순서대로 통과할 웨이포인트입니다.</summary>
-    private readonly List<Transform> m_defenseWaypoints = new List<Transform>();
+    private readonly List<(Transform anchor, Vector3 offset)> m_defenseWaypoints =
+        new List<(Transform anchor, Vector3 offset)>();
 
     /// <summary>웨이포인트 통과 후 사용할 외부 방어선 또는 방어 목표 위치입니다.</summary>
     private Transform m_defenseTargetPosition;
@@ -727,6 +743,10 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
 
     /// <summary>위 두 기준값을 이미 잡았는지 여부입니다.</summary>
     private bool m_hasBaseAgentMotion;
+    private bool m_baseAutoTraverseOffMeshLink;
+    private bool m_traversingDefenseLink;
+    private float m_defenseLinkApproachSpeed;
+    private float m_defenseLinkSpeedScale = 1f;
 
     /// <summary>
     /// 지금 이 개체를 걷기로 묶어 둔 쪽들입니다. 하나라도 있으면 달리지 못합니다.
@@ -1065,7 +1085,9 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     public void ConfigureDefenseSpawn(
         IReadOnlyList<Transform> waypoints,
         Transform targetPosition,
-        bool prioritizeWaypointsForPlayerFirst)
+        bool prioritizeWaypointsForPlayerFirst,
+        Vector2Int spreadWaypointRange = default,
+        float lateralOffset = 0f)
     {
         m_isDefenseSpawn = true;
         m_defenseTargetPosition = targetPosition;
@@ -1080,12 +1102,42 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
                 Transform waypoint = waypoints[i];
                 if (waypoint != null)
                 {
-                    m_defenseWaypoints.Add(waypoint);
+                    Vector3 offset = Vector3.zero;
+                    if (lateralOffset != 0f && i + 1 >= spreadWaypointRange.x && i + 1 <= spreadWaypointRange.y)
+                        offset = ResolveWaypointOffset(waypoints, i, lateralOffset);
+                    m_defenseWaypoints.Add((waypoint, offset));
                 }
             }
         }
 
         RestartDefenseNavigation();
+    }
+
+    // 개체의 편차는 한 번만 뽑고, 각 점에서의 좌우 방향은 경로의 접선에 맞춘다.
+    private Vector3 ResolveWaypointOffset(IReadOnlyList<Transform> points, int i, float lateralOffset)
+    {
+        if (agent == null) return Vector3.zero;
+        Vector3 center = points[i].position;
+        Vector3 before = i > 0 && points[i - 1] != null ? points[i - 1].position : center;
+        Vector3 after = i + 1 < points.Count && points[i + 1] != null ? points[i + 1].position : center;
+        Vector3 right = Vector3.Cross(Vector3.up, after - before).normalized;
+        if (right == Vector3.zero) return Vector3.zero;
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.SamplePosition(center, out var origin, 0.5f, filter))
+            return Vector3.zero;
+
+        // 가장자리나 단차에서는 같은 쪽의 1/2, 1/4 폭만 시도한 뒤 중심으로 복귀한다.
+        for (int attempt = 0; attempt < 3; attempt++, lateralOffset *= 0.5f)
+        {
+            Vector3 desired = center + right * lateralOffset;
+            if (!NavMesh.SamplePosition(desired, out var hit, 0.35f, filter)
+                || NavMesh.Raycast(origin.position, hit.position, out _, filter)) continue;
+            Vector3 snap = hit.position - desired;
+            if (snap.x * snap.x + snap.z * snap.z <= 0.0001f)
+                return new Vector3(desired.x, hit.position.y, desired.z) - center;
+        }
+        return Vector3.zero;
     }
 
     /// <summary>풀 반환 시 이번 생성에만 적용한 Defense 표식과 경로 설정을 제거합니다.</summary>
@@ -1095,6 +1147,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         RestoreDefenseApproachSettings();
         ReleaseDefenseAttackPoint();
         m_isDefenseSpawn = false;
+        SetLinkTraversalMode();
         m_defenseWaypoints.Clear();
         m_defenseTargetPosition = null;
         m_defenseObjective = null;
@@ -1172,6 +1225,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         rotationSpeed = balance.RotationSpeed;
         idleTypeMin = balance.IdleTypeMin;
         idleTypeMax = balance.IdleTypeMax;
+        idleVariantCount = balance.IdleVariantCount;
+        cycleIdleVariants = balance.CycleIdleVariants;
         noiseChaseSpeed = balance.NoiseChaseSpeed;
         noiseArriveDistance = balance.NoiseArriveDistance;
         noiseSearchDuration = balance.NoiseSearchDuration;
@@ -1237,7 +1292,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
             return;
         }
 
-        RollIdleType();
+        PrepareIdleVariation();
         TransitionTo(Wander);
         RestartDefenseNavigation();
     }
@@ -1279,7 +1334,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     private void Start()
     {
         m_hasStarted = true;
-        RollIdleType();
+        PrepareIdleVariation();
 
         // TODO(슬라이스 2): 휴면/배회 배치 구분, 스폰 기준점 기록.
         TransitionTo(Wander);
@@ -1314,6 +1369,16 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         // 잠금은 풀렸지만 이탈 블렌드가 남아 있으면 위치는 아직 루트 모션이 쥐고 있습니다.
         // 판단은 이미 재개된 상태이므로 아래 Tick은 그대로 돌립니다.
         UpdateStaggerHandover();
+
+        if (TryTraverseDefenseLink())
+        {
+            if (!m_tutorialTargetMode)
+            {
+                targetSensor?.UpdatePerception();
+            }
+
+            return;
+        }
 
         // 튜토리얼 과녁은 감지·추적·공격 판단을 하지 않고 시킨 이동만 합니다. 피격 경직과 넉백은 위에서 그대로 처리합니다.
         if (m_tutorialTargetMode)
@@ -1705,6 +1770,10 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         }
 
         Vector3 velocity = m_staggerRootMotionActive ? Vector3.zero : agent.velocity;
+        if (TryGetDefenseLinkEnd(out Vector3 end))
+        {
+            velocity = (end - agent.transform.position).normalized * (agent.speed * m_defenseLinkSpeedScale);
+        }
 
         float speed = velocity.magnitude;
 
@@ -1720,6 +1789,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         float dampTime = m_moveAnimDampTime;
         float deltaTime = Time.deltaTime;
         animator.SetFloat(AnimMoveSpeed, animationSpeed, dampTime, deltaTime);
+        animator.SetFloat(AnimIdleType, IdleType, IdleVariantBlendDuration, deltaTime);
+        UpdateIdleVariantCycle(animator.GetFloat(AnimMoveSpeed));
 
         // 이동 방향을 자기 기준으로 바꿔 2D 블렌드 축에 넣습니다.
         // 월드 방향을 그대로 쓰면 몸이 어디를 보든 같은 값이 되어 옆걸음과 앞걸음을 구분하지 못합니다.
@@ -1762,8 +1833,11 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     /// <remarks>이름이 MoveY였을 때도 담고 있던 값은 z였습니다. 플레이어와 규약을 맞추며 이름을 정정했습니다.</remarks>
     private static readonly int AnimMoveZ = Animator.StringToHash("MoveZ");
 
-    /// <summary>대기 동작 혼합 비율입니다. 개체마다 한 번 뽑아 고정합니다.</summary>
+    /// <summary>대기 동작 선택값입니다.</summary>
     private static readonly int AnimIdleType = Animator.StringToHash("IdleType");
+
+    /// <summary>이동과 대기를 함께 소유하는 기본 Animator State의 짧은 이름 해시입니다.</summary>
+    private static readonly int AnimStateMove = Animator.StringToHash("Move");
 
     /// <summary>공격 외 동작의 좌우반전을 켜는 Bool 파라미터입니다. 개체마다 한 번 정합니다.</summary>
     private static readonly int AnimMirror = Animator.StringToHash("Mirror");
@@ -2104,21 +2178,100 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         return m_current == Combat && Combat.CurrentSub == Combat.Attack ? Combat.Attack : null;
     }
 
-    /// <summary>
-    /// 이 개체가 쓸 대기 동작 혼합 비율을 한 번 뽑아 고정합니다.
-    /// </summary>
-    /// <remarks>
-    /// 개체마다 대기 자세가 조금씩 달라 보이게 하려는 것이라 매번 새로 뽑지 않습니다.
-    /// 계속 흔들리면 대기 중에 몸이 미세하게 떨리는 것처럼 보입니다.
-    ///
-    /// 범위는 밸런스 SO가 소유하는 상수이고, 뽑힌 값은 이 개체의 런타임 상태입니다.
-    /// Awake가 아니라 Start에서 뽑는 것은 ApplyBalance가 Awake에서 범위를 채우기 때문입니다.
-    /// </remarks>
-    private void RollIdleType()
+    /// <summary>대기 동작 상태를 초기화하고 첫 동작과 좌우반전 여부를 추첨합니다.</summary>
+    private void PrepareIdleVariation()
     {
-        IdleType = Random.Range(idleTypeMin, idleTypeMax);
+        m_idleVariantIndex = -1;
+        m_idleCycleActive = false;
+        m_idleLoopIndex = 0;
+
+        if (m_pendingInitialIdleVariantIndex >= 0)
+        {
+            SetIdleVariantIndex(m_pendingInitialIdleVariantIndex);
+            m_pendingInitialIdleVariantIndex = -1;
+        }
+        else
+        {
+            RollIdleType();
+        }
+
         animator?.SetFloat(AnimIdleType, IdleType);
         RollAnimationMirror();
+    }
+
+    /// <summary>
+    /// 다음 초기화에서 사용할 첫 Idle 동작 번호를 지정합니다. 튜토리얼처럼 여러 개체를 한꺼번에 보여 줄 때
+    /// 시작 동작이 겹치지 않게 배분하는 용도이며, 이후 Idle 사이클은 기존 무작위 선택을 그대로 사용합니다.
+    /// </summary>
+    public void SetInitialIdleVariant(int variantIndex)
+    {
+        int count = Mathf.Max(1, idleVariantCount);
+        m_pendingInitialIdleVariantIndex = Mathf.Clamp(variantIndex, 0, count - 1);
+    }
+
+    /// <summary>등록된 대기 동작 중 하나를 추첨하며, 두 개 이상이면 직전 동작을 제외합니다.</summary>
+    private void RollIdleType()
+    {
+        int count = Mathf.Max(1, idleVariantCount);
+        if (count == 1)
+        {
+            IdleType = Random.Range(idleTypeMin, idleTypeMax);
+            return;
+        }
+
+        int nextIndex = Random.Range(0, count);
+        if (nextIndex == m_idleVariantIndex)
+        {
+            nextIndex = (nextIndex + Random.Range(1, count)) % count;
+        }
+
+        SetIdleVariantIndex(nextIndex);
+    }
+
+    /// <summary>Idle 번호를 블렌드 트리의 선택값으로 변환해 적용합니다.</summary>
+    private void SetIdleVariantIndex(int variantIndex)
+    {
+        int count = Mathf.Max(1, idleVariantCount);
+        m_idleVariantIndex = Mathf.Clamp(variantIndex, 0, count - 1);
+        float normalizedIndex = count > 1 ? m_idleVariantIndex / (count - 1f) : 0.0f;
+        IdleType = Mathf.Lerp(idleTypeMin, idleTypeMax, normalizedIndex);
+    }
+
+    /// <summary>정지 상태에서 현재 Idle 한 사이클이 끝나면 다음 Idle을 추첨합니다.</summary>
+    private void UpdateIdleVariantCycle(float moveBlendValue)
+    {
+        if (!cycleIdleVariants || idleVariantCount <= 1)
+        {
+            return;
+        }
+
+        AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(0);
+        bool canCycle = moveBlendValue <= IdleSpeedThreshold
+            && !m_staggerRootMotionActive
+            && !animator.IsInTransition(0)
+            && state.shortNameHash == AnimStateMove;
+
+        if (!canCycle)
+        {
+            m_idleCycleActive = false;
+            return;
+        }
+
+        int currentLoopIndex = Mathf.FloorToInt(state.normalizedTime);
+        if (!m_idleCycleActive)
+        {
+            m_idleCycleActive = true;
+            m_idleLoopIndex = currentLoopIndex;
+            return;
+        }
+
+        if (currentLoopIndex == m_idleLoopIndex)
+        {
+            return;
+        }
+
+        m_idleLoopIndex = currentLoopIndex;
+        RollIdleType();
     }
 
     /// <summary>이 개체가 공격 외 동작(이동·대기·경직·사망 등)을 좌우반전해서 쓰는지 여부입니다.</summary>
@@ -2180,9 +2333,76 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         return forceWalk ? wanderSpeed : (AlwaysRun ? chaseSpeed : fallbackSpeed);
     }
 
+    private void SetLinkTraversalMode()
+    {
+        m_traversingDefenseLink = false;
+        m_defenseLinkApproachSpeed = 0f;
+        if (agent != null && m_hasBaseAgentMotion)
+        {
+            agent.autoTraverseOffMeshLink = !IsDefenseEnemy && m_baseAutoTraverseOffMeshLink;
+        }
+    }
+
+    private bool TryGetDefenseLinkEnd(out Vector3 end)
+    {
+        end = default;
+        if (!IsDefenseEnemy || agent == null || !agent.enabled || !agent.updatePosition
+            || agent.autoTraverseOffMeshLink || !agent.isOnNavMesh || agent.isStopped || !agent.isOnOffMeshLink)
+        {
+            return false;
+        }
+
+        OffMeshLinkData link = agent.currentOffMeshLinkData;
+        if (!link.valid)
+        {
+            return false;
+        }
+
+        end = link.endPos + Vector3.up * agent.baseOffset;
+        return true;
+    }
+
+    private bool TryTraverseDefenseLink()
+    {
+        if (!TryGetDefenseLinkEnd(out Vector3 end))
+        {
+            m_traversingDefenseLink = false;
+            if (IsDefenseEnemy && agent != null && agent.enabled && agent.isOnNavMesh && !agent.isOnOffMeshLink)
+            {
+                m_defenseLinkApproachSpeed = agent.velocity.magnitude;
+            }
+
+            return false;
+        }
+
+        if (!m_traversingDefenseLink)
+        {
+            // Agent가 링크에 접근한 프레임에는 수동 이동을 더하지 않습니다.
+            m_defenseLinkSpeedScale = m_defenseLinkApproachSpeed > 0.05f && agent.speed > 0f
+                ? Mathf.Clamp01(m_defenseLinkApproachSpeed / agent.speed)
+                : 1f;
+            m_traversingDefenseLink = true;
+            return true;
+        }
+
+        // 링크 길이에 상관없이 현재 이동 속도만큼 전진합니다.
+        Transform agentTransform = agent.transform;
+        float distance = agent.speed * m_defenseLinkSpeedScale * Time.deltaTime;
+        agentTransform.position = Vector3.MoveTowards(agentTransform.position, end, distance);
+        if (agentTransform.position == end)
+        {
+            agent.CompleteOffMeshLink();
+            m_traversingDefenseLink = false;
+            m_defenseLinkApproachSpeed = 0f;
+        }
+
+        return true;
+    }
+
     /// <summary>이번 생성의 방어전 경로 진행도를 처음으로 되돌리고 첫 목적지를 준비합니다.</summary>
     private void RestartDefenseNavigation()
     {
+        SetLinkTraversalMode();
         m_defenseWaypointIndex = 0;
         m_defenseNavigationActive = IsDefenseEnemy
             && (m_defenseWaypoints.Count > 0
@@ -2197,11 +2417,11 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         }
 
         agent.speed = CurrentMoveSpeed;
-        if (ShouldFollowDefenseWaypoints() && m_defenseWaypoints.Count > 0 && m_defenseWaypoints[0] != null)
+        if (ShouldFollowDefenseWaypoints() && m_defenseWaypoints.Count > 0 && m_defenseWaypoints[0].anchor != null)
         {
-            Transform waypoint = m_defenseWaypoints[0];
+            var (waypoint, offset) = m_defenseWaypoints[0];
             MoveToDefenseDestination(
-                waypoint.position,
+                waypoint.position + offset,
                 DefenseDestinationKind.Waypoint,
                 waypoint,
                 false);
@@ -2245,14 +2465,15 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
 
         while (ShouldFollowDefenseWaypoints() && m_defenseWaypointIndex < m_defenseWaypoints.Count)
         {
-            Transform waypoint = m_defenseWaypoints[m_defenseWaypointIndex];
+            var (waypoint, offset) = m_defenseWaypoints[m_defenseWaypointIndex];
             if (waypoint == null)
             {
                 m_defenseWaypointIndex++;
                 continue;
             }
 
-            if (HasReachedDefensePosition(waypoint.position))
+            Vector3 destination = waypoint.position + offset;
+            if (HasReachedDefensePosition(destination))
             {
                 m_defenseWaypointIndex++;
                 ResetDefenseDestinationTracking(true);
@@ -2260,7 +2481,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
             }
 
             MoveToDefenseDestination(
-                waypoint.position,
+                destination,
                 DefenseDestinationKind.Waypoint,
                 waypoint,
                 false);
@@ -2312,12 +2533,6 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
                 m_hasDefenseApproachSettings = true;
             }
 
-            Vector3 direction = attackPoint - transform.position;
-            direction.y = 0f;
-            if (direction.sqrMagnitude > 0.0001f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation,
-                    Quaternion.LookRotation(direction), RotationSpeed * Time.deltaTime);
-
             // 앞자리가 없으면 포인트 뒤쪽 대기 줄에 서서 기다립니다. 앞자리 적과 같은 점으로 비집고 들어가면
             // 서로 밀며 떨리기 때문입니다. 앞자리가 비면 포인트가 가장 가까운 대기 적을 올려 줍니다.
             if (m_defenseAttackPoint != null && !m_defenseAttackPoint.IsHolder(this))
@@ -2343,6 +2558,25 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
                 TransitionTo(m_defenseAttack);
                 return true;
             }
+
+            // 접근 중에는 NavMeshAgent가 실제 이동 방향으로 몸을 돌리고, 공격 거리 안에서만 정지한 뒤
+            // 목표를 향해 정렬합니다. 이동과 목표 회전을 동시에 주면 로컬 이동값이 대각선으로 계산됩니다.
+            if (enemyAttack.IsWithinDefenseAttackStartRange(m_defenseObjective))
+            {
+                StopMoving();
+                Vector3 direction = attackPoint - transform.position;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > 0.0001f)
+                {
+                    transform.rotation = Quaternion.RotateTowards(
+                        transform.rotation,
+                        Quaternion.LookRotation(direction),
+                        RotationSpeed * Time.deltaTime);
+                }
+
+                return true;
+            }
+
             MoveToDefenseDestination(
                 attackPoint,
                 DefenseDestinationKind.AttackPoint,
@@ -2682,18 +2916,19 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
     private bool TryFindReachableDefenseDestination(Vector3 destination, out Vector3 reachableDestination)
     {
         reachableDestination = destination;
-        if (agent == null || !agent.enabled || !agent.isOnNavMesh
-            || !NavMesh.SamplePosition(
-                destination,
-                out NavMeshHit hit,
-                DefensePathRecoverySampleRadius,
-                agent.areaMask))
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            return false;
+        }
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.SamplePosition(destination, out NavMeshHit hit, DefensePathRecoverySampleRadius, filter))
         {
             return false;
         }
 
         NavMeshPath recoveryPath = new NavMeshPath();
-        if (!NavMesh.CalculatePath(transform.position, hit.position, agent.areaMask, recoveryPath)
+        if (!NavMesh.CalculatePath(transform.position, hit.position, filter, recoveryPath)
             || recoveryPath.status != NavMeshPathStatus.PathComplete)
         {
             return false;
@@ -3047,7 +3282,8 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
             m_defenseSquadTargetPath = new NavMeshPath();
         }
 
-        if (!NavMesh.CalculatePath(transform.position, destination, agent.areaMask, m_defenseSquadTargetPath)
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        if (!NavMesh.CalculatePath(transform.position, destination, filter, m_defenseSquadTargetPath)
             || m_defenseSquadTargetPath.status != NavMeshPathStatus.PathComplete)
         {
             return false;
@@ -3306,6 +3542,7 @@ public class EnemyController : MonoBehaviour, IKnockbackReceiver
         {
             m_baseAcceleration = agent.acceleration;
             m_baseAngularSpeed = agent.angularSpeed;
+            m_baseAutoTraverseOffMeshLink = agent.autoTraverseOffMeshLink;
             m_hasBaseAgentMotion = true;
         }
 
