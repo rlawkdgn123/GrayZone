@@ -37,6 +37,8 @@ public class DefenseMarksmanController : MonoBehaviour
     [Tooltip("사격 자세를 재생하는 Animator입니다. 비워 두면 같은 오브젝트에서 자동으로 찾습니다.")]
     [SerializeField] private Animator m_animator;
     [SerializeField] private ThirdPersonController m_pitchReference;
+    [Tooltip("조준 중 왼손이 잡을 현재 총기의 그립입니다. 비워 두면 기존 애니메이션을 사용합니다.")]
+    [SerializeField] private Transform m_leftHandGrip;
 
     [Foldout("Targeting Options")]
     [Tooltip("적을 탐색하고 사격할 최대 거리(m)입니다. 실제 사거리는 이 값과 총기의 HitscanRange 중 짧은 쪽입니다. " +
@@ -108,6 +110,10 @@ public class DefenseMarksmanController : MonoBehaviour
     private Quaternion m_preAimChestLocalRotation;
     private Quaternion m_preAimUpperChestLocalRotation;
     private bool m_hasAimPose;
+    private Transform m_leftArm, m_leftForearm, m_leftHand;
+    private Quaternion m_armBeforeIK, m_forearmBeforeIK, m_handBeforeIK;
+    private Quaternion m_gripToHand;
+    private bool m_gripping, m_hasGripPose, m_gripRotationCaptured;
     private float m_nextTargetScanTime;
     private float m_burstPhaseEndTime;
     private bool m_isBursting;
@@ -144,6 +150,26 @@ public class DefenseMarksmanController : MonoBehaviour
         if (m_animator != null)
         {
             m_animator.applyRootMotion = false;
+            if (m_animator.gameObject != gameObject)
+            {
+                if (!m_animator.TryGetComponent(out DefenseMarksmanReloadEvents relay))
+                {
+                    relay = m_animator.gameObject.AddComponent<DefenseMarksmanReloadEvents>();
+                }
+
+                relay.Initialize(this);
+            }
+
+            // A secondary rig using the same clips must not fire duplicate weapon events.
+            foreach (Animator modelAnimator in GetComponentsInChildren<Animator>(true))
+            {
+                if (modelAnimator != m_animator
+                    && modelAnimator.runtimeAnimatorController == m_animator.runtimeAnimatorController)
+                {
+                    modelAnimator.fireEvents = false;
+                }
+            }
+
             CacheAnimatorCapabilities();
             InitializeStationaryAnimatorState();
         }
@@ -169,11 +195,21 @@ public class DefenseMarksmanController : MonoBehaviour
 
     private void Update()
     {
+        RestoreGripPose();
         RestoreAimPose();
         m_fireRequested = false;
 
         if (m_weapon == null)
         {
+            return;
+        }
+
+        if (DefenseManager.IsTutorialRunning())
+        {
+            m_currentTarget = null;
+            m_nextTargetScanTime = 0.0f;
+            StopBurst();
+            ApplyCombatAnimation(false, false);
             return;
         }
 
@@ -236,6 +272,7 @@ public class DefenseMarksmanController : MonoBehaviour
     private void LateUpdate()
     {
         ApplyAimPose();
+        ApplyGripPose();
 
         if (m_fireRequested)
         {
@@ -261,6 +298,12 @@ public class DefenseMarksmanController : MonoBehaviour
             m_cachedHead = m_animator.GetBoneTransform(HumanBodyBones.Head);
             m_cachedChest = m_animator.GetBoneTransform(HumanBodyBones.Chest);
             m_cachedUpperChest = m_animator.GetBoneTransform(HumanBodyBones.UpperChest);
+            if (m_leftHandGrip != null && m_weapon != null && m_leftHandGrip.IsChildOf(m_weapon.transform))
+            {
+                m_leftArm = m_animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                m_leftForearm = m_animator.GetBoneTransform(HumanBodyBones.LeftLowerArm);
+                m_leftHand = m_animator.GetBoneTransform(HumanBodyBones.LeftHand);
+            }
         }
 
         if (m_pitchReference == null)
@@ -272,6 +315,7 @@ public class DefenseMarksmanController : MonoBehaviour
     /// <summary>제자리 사수의 하체를 접지 Idle로 고정하고 전투용 상·하체 레이어를 초기화합니다.</summary>
     private void InitializeStationaryAnimatorState()
     {
+        m_gripping = m_gripRotationCaptured = false;
         SetAnimatorFloat(AnimIDMoveSpeed, 0.0f);
         SetAnimatorFloat(AnimIDMotionSpeed, 1.0f);
         SetAnimatorFloat(AnimIDMoveX, 0.0f);
@@ -302,6 +346,10 @@ public class DefenseMarksmanController : MonoBehaviour
         SetAnimatorBool(AnimIDIsGrounded, true);
         SetAnimatorBool(AnimIDIsMove, false);
         SetAnimatorBool(AnimIDIsRun, false);
+
+        m_gripping = inCombat && !m_reloadVisualActive && m_weapon != null && !m_weapon.IsReloading;
+        if (!m_gripping)
+            m_gripRotationCaptured = false;
 
         if (m_reloadVisualActive)
         {
@@ -680,6 +728,59 @@ public class DefenseMarksmanController : MonoBehaviour
         m_hasAimPose = true;
     }
 
+    // Solve in world space after recoil and chest pitch. Use the animated elbow as the bend hint.
+    private void ApplyGripPose()
+    {
+        if (!m_gripping || !m_leftHandGrip || !m_leftArm || !m_leftForearm || !m_leftHand)
+            return;
+
+        Vector3 shoulder = m_leftArm.position;
+        Vector3 elbow = m_leftForearm.position;
+        Vector3 wrist = m_leftHand.position;
+        Vector3 reach = m_leftHandGrip.position - shoulder;
+        float upper = Vector3.Distance(shoulder, elbow);
+        float lower = Vector3.Distance(elbow, wrist);
+        const float epsilon = 0.00001f;
+        if (reach.sqrMagnitude < epsilon * epsilon || Mathf.Min(upper, lower) <= epsilon)
+            return;
+
+        Vector3 axis = reach.normalized;
+        Vector3 bend = Vector3.ProjectOnPlane(elbow - shoulder, axis);
+        if (bend.sqrMagnitude < epsilon * epsilon)
+            bend = Vector3.ProjectOnPlane(-transform.right, axis);
+        if (bend.sqrMagnitude < epsilon * epsilon)
+            bend = Vector3.ProjectOnPlane(transform.up, axis);
+
+        float distance = Mathf.Clamp(reach.magnitude, Mathf.Abs(upper - lower) + epsilon, upper + lower - epsilon);
+        float along = (upper * upper - lower * lower + distance * distance) / (2f * distance);
+        float across = Mathf.Sqrt(Mathf.Max(0f, upper * upper - along * along));
+        Vector3 solvedElbow = shoulder + axis * along + bend.normalized * across;
+
+        m_armBeforeIK = m_leftArm.localRotation;
+        m_forearmBeforeIK = m_leftForearm.localRotation;
+        m_handBeforeIK = m_leftHand.localRotation;
+        if (!m_gripRotationCaptured)
+        {
+            m_gripToHand = Quaternion.Inverse(m_leftHandGrip.rotation) * m_leftHand.rotation;
+            m_gripRotationCaptured = true;
+        }
+        m_leftArm.rotation = Quaternion.FromToRotation(elbow - shoulder, solvedElbow - shoulder) * m_leftArm.rotation;
+        m_leftForearm.rotation = Quaternion.FromToRotation(m_leftHand.position - m_leftForearm.position,
+            shoulder + axis * distance - m_leftForearm.position) * m_leftForearm.rotation;
+        m_leftHand.rotation = m_leftHandGrip.rotation * m_gripToHand;
+        m_hasGripPose = true;
+    }
+
+    private void RestoreGripPose()
+    {
+        if (!m_hasGripPose)
+            return;
+        if (m_leftArm) m_leftArm.localRotation = m_armBeforeIK;
+        if (m_leftForearm) m_leftForearm.localRotation = m_forearmBeforeIK;
+        if (m_leftHand) m_leftHand.localRotation = m_handBeforeIK;
+        m_hasGripPose = false;
+    }
+
     private void RestoreAimPose()
     {
         if (!m_hasAimPose)
@@ -730,6 +831,12 @@ public class DefenseMarksmanController : MonoBehaviour
 
     private void TryFire(Vector3 aimPoint)
     {
+        // The tutorial can start after Update has already queued a shot.
+        if (DefenseManager.IsTutorialRunning())
+        {
+            return;
+        }
+
         Transform firePos = m_weapon.FirePos;
         Vector3 origin = firePos != null ? firePos.position : GetEyePosition();
         Vector3 delta = aimPoint - origin;
@@ -754,6 +861,7 @@ public class DefenseMarksmanController : MonoBehaviour
 
     private void OnDisable()
     {
+        RestoreGripPose();
         RestoreAimPose();
         m_currentTarget = null;
         StopBurst();

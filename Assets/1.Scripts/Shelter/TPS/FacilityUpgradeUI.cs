@@ -178,7 +178,7 @@ public class FacilityUpgradeUI : MonoBehaviour
     private static void SetText(TMP_Text text, string value)
     {
         if (text != null)
-            text.text = value;
+            GameplayTextLocalization.SetText(text, value);
     }
 
     private static void SetActive(Component component, bool active)

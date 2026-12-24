@@ -86,4 +86,4 @@ MonoBehaviour:
   m_weaponId: weapon.shotgun.01
   m_weaponType: 3
   m_weaponName: Shotgun
-  m_stoppingPower: 0.5
+  m_stoppingPower: 0.2

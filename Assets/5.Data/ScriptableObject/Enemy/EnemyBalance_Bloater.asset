@@ -22,6 +22,8 @@ MonoBehaviour:
   m_rotationSpeed: 200
   m_idleTypeMin: 0
   m_idleTypeMax: 1
+  m_idleVariantCount: 3
+  m_cycleIdleVariants: 1
   m_perceptionInterval: 0.25
   m_sightRange: 12
   m_sightAngle: 120

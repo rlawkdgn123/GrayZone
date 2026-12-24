@@ -60,6 +60,9 @@ public sealed class ObjectiveIndicatorController : MonoBehaviour
     private const string DefaultIconChildName = "Battle_icon";
 
     private bool m_visibleRequested;
+    private bool m_offscreenOnly;
+    private CanvasGroup m_offscreenFadeGroup;
+    private const float OffscreenFadeSeconds = 0.35f;
     private Image m_onscreenMarkerImage;
     private Sprite m_defaultOnscreenMarkerSprite;
     private Vector2 m_defaultIconPosition;
@@ -86,11 +89,16 @@ public sealed class ObjectiveIndicatorController : MonoBehaviour
 
     private void LateUpdate()
     {
-        UpdateIndicator();
+        UpdateIndicator(Time.unscaledDeltaTime);
     }
 
     private void OnDisable()
     {
+        if (m_offscreenFadeGroup != null)
+        {
+            m_offscreenFadeGroup.alpha = 0.0f;
+        }
+
         HideViews();
     }
 
@@ -105,6 +113,23 @@ public sealed class ObjectiveIndicatorController : MonoBehaviour
     public void SetVisible(bool visible)
     {
         m_visibleRequested = visible;
+        UpdateIndicator();
+    }
+
+    public void ShowOffscreenArrowOnly()
+    {
+        HideViews();
+        m_offscreenOnly = true;
+        if (m_offscreenImage != null)
+        {
+            if (!m_offscreenImage.TryGetComponent(out m_offscreenFadeGroup))
+            {
+                m_offscreenFadeGroup = m_offscreenImage.gameObject.AddComponent<CanvasGroup>();
+            }
+
+            m_offscreenFadeGroup.alpha = 0.0f;
+        }
+
         UpdateIndicator();
     }
 
@@ -174,8 +199,14 @@ public sealed class ObjectiveIndicatorController : MonoBehaviour
         return m_onscreenMarkerImage;
     }
 
-    private void UpdateIndicator()
+    private void UpdateIndicator(float deltaTime = 0.0f)
     {
+        if (m_offscreenOnly)
+        {
+            UpdateOffscreenOnly(deltaTime);
+            return;
+        }
+
         if (!m_visibleRequested || !ResolveRequiredReferences())
         {
             HideViews();
@@ -215,6 +246,29 @@ public sealed class ObjectiveIndicatorController : MonoBehaviour
         {
             UpdateOnscreenMarker(viewport);
         }
+    }
+
+    private void UpdateOffscreenOnly(float deltaTime)
+    {
+        if (m_offscreenFadeGroup == null)
+        {
+            return;
+        }
+
+        bool showArrow = false;
+        if (m_visibleRequested && ResolveRequiredReferences())
+        {
+            Vector3 viewport = m_worldCamera.WorldToViewportPoint(m_target.position + m_targetOffset);
+            showArrow = !IsOnScreen(viewport);
+            if (showArrow)
+            {
+                UpdateOffscreenView(viewport);
+            }
+        }
+
+        m_offscreenFadeGroup.alpha = Mathf.MoveTowards(
+            m_offscreenFadeGroup.alpha, showArrow ? 1.0f : 0.0f, deltaTime / OffscreenFadeSeconds);
+        SetActive(m_offscreenImage.gameObject, m_offscreenFadeGroup.alpha > 0.0f);
     }
 
     private bool ResolveRequiredReferences()

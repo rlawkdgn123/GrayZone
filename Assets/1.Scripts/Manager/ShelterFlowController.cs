@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -51,12 +51,6 @@ public sealed class ShelterFlowController : MonoBehaviour
     [SerializeField] private ObjectiveTarget m_operationObjective = new();
     [SerializeField] private ObjectiveTarget m_medicalObjective = new();
 
-    [Header("Flow Sources")]
-    [SerializeField] private ManufacturingManager m_manufacturingManager;
-
-    [Tooltip("비워 두면 씬에서 자동으로 찾습니다. 환자를 한 명이라도 완치하면 의료 시설 안내를 끝냅니다.")]
-    [SerializeField] private MedicalManager m_medicalManager;
-
     [Header("Startup")]
     [Tooltip("Scene 시작 시 제조 시설 안내 단계부터 자동으로 시작함")]
     [SerializeField] private bool m_startAutomatically = true;
@@ -77,31 +71,12 @@ public sealed class ShelterFlowController : MonoBehaviour
     private void Awake()
     {
         CacheShelterDataManager();
-        CacheManufacturingManager();
-        CacheMedicalManager();
     }
 
     private void OnEnable()
     {
-        ManufacturingManager manufacturingManager = CacheManufacturingManager();
-        if (manufacturingManager != null)
-            manufacturingManager.CraftCompleted += HandleCraftCompleted;
-
-        MedicalManager medicalManager = CacheMedicalManager();
-        if (medicalManager != null)
-            medicalManager.OnPatientHealed += HandlePatientHealed;
-
         if (m_hasStarted)
             ApplyCurrentState();
-    }
-
-    private void OnDisable()
-    {
-        if (m_manufacturingManager != null)
-            m_manufacturingManager.CraftCompleted -= HandleCraftCompleted;
-
-        if (m_medicalManager != null)
-            m_medicalManager.OnPatientHealed -= HandlePatientHealed;
     }
 
     private void Start()
@@ -166,25 +141,26 @@ public sealed class ShelterFlowController : MonoBehaviour
         EnterState(ShelterFlowState.WaitingForFirstCraft);
     }
 
-    /// <summary>
-    /// 첫 제작이 성공했음을 통지합니다.
-    /// 제조 시설 도착 Trigger 통과 여부와 관계없이 물품을 하나라도 제작하면 출격 시설 안내로 넘어갑니다.
-    /// </summary>
-    public void NotifyFirstCraftCompleted()
+    /// <summary>시설 NPC와의 대화가 끝나면 해당 시설 안내를 진행합니다.</summary>
+    public void NotifyFacilityDialogueCompleted(FacilityInteractionType facility)
     {
-        if (!m_hasStarted
-            || (m_currentState != ShelterFlowState.GuideToManufacturing
-                && m_currentState != ShelterFlowState.WaitingForFirstCraft))
-        {
+        if (!m_hasStarted)
             return;
+
+        if (facility == FacilityInteractionType.Manufactur
+            && (m_currentState == ShelterFlowState.GuideToManufacturing
+                || m_currentState == ShelterFlowState.WaitingForFirstCraft))
+        {
+            EnterState(ShelterFlowState.GuideToOperation);
         }
-
-        EnterState(ShelterFlowState.GuideToOperation);
-    }
-
-    private void HandleCraftCompleted()
-    {
-        NotifyFirstCraftCompleted();
+        else if (facility == FacilityInteractionType.Manufactur && m_currentState == ShelterFlowState.GuideToManufacturingAfterMedical)
+        {
+            EnterState(ShelterFlowState.GuideToOperationAfterMedical);
+        }
+        else if (facility == FacilityInteractionType.Medical && m_currentState == ShelterFlowState.GuideToMedical)
+        {
+            EnterState(ShelterFlowState.GuideToManufacturingAfterMedical);
+        }
     }
 
     /// <summary>플레이어가 출격 시설 안내 Trigger에 도착했음을 통지합니다.</summary>
@@ -202,10 +178,13 @@ public sealed class ShelterFlowController : MonoBehaviour
     /// </summary>
     public void NotifySortieStarted()
     {
-        if (!m_hasStarted || m_currentState != ShelterFlowState.GuideToOperation)
+        if (!m_hasStarted)
             return;
 
-        EnterState(ShelterFlowState.WaitingForFirstDefenseResult);
+        if (m_currentState == ShelterFlowState.GuideToOperation)
+            EnterState(ShelterFlowState.WaitingForFirstDefenseResult);
+        else if (m_currentState == ShelterFlowState.GuideToOperationAfterMedical)
+            EnterState(ShelterFlowState.Completed);
     }
 
     /// <summary>씬에 있는 흐름 컨트롤러가 있으면 출격 시작을 통지합니다.</summary>
@@ -221,23 +200,6 @@ public sealed class ShelterFlowController : MonoBehaviour
     {
         m_hasStarted = true;
         EnterState(ShelterFlowState.GuideToMedical, true);
-    }
-
-    /// <summary>
-    /// 의료 시설에서 환자가 한 명이라도 완치되었음을 통지합니다.
-    /// 의료 시설 안내가 마지막 단계이므로 다른 시설을 다시 안내하지 않고 안내를 끝냅니다.
-    /// </summary>
-    public void NotifyFirstPatientHealed()
-    {
-        if (!m_hasStarted || m_currentState != ShelterFlowState.GuideToMedical)
-            return;
-
-        EnterState(ShelterFlowState.Completed);
-    }
-
-    private void HandlePatientHealed(ShelterMemberRuntimeData _)
-    {
-        NotifyFirstPatientHealed();
     }
 
     private void EnterState(ShelterFlowState nextState, bool forceApply = false)
@@ -259,13 +221,15 @@ public sealed class ShelterFlowController : MonoBehaviour
 
         switch (m_currentState)
         {
-            // 첫 제작 완료 전까지는 제조 시설 도착 여부와 관계없이 제조 시설을 계속 안내함
+            // NPC 대화가 끝날 때까지 제조 시설을 계속 안내합니다.
             case ShelterFlowState.GuideToManufacturing:
             case ShelterFlowState.WaitingForFirstCraft:
+            case ShelterFlowState.GuideToManufacturingAfterMedical:
                 m_manufacturingObjective.SetIndicatorVisible(true);
                 break;
 
             case ShelterFlowState.GuideToOperation:
+            case ShelterFlowState.GuideToOperationAfterMedical:
                 m_operationObjective.SetIndicatorVisible(true);
                 break;
 
@@ -291,22 +255,6 @@ public sealed class ShelterFlowController : MonoBehaviour
             m_shelterDataManager = FindFirstObjectByType<ShelterSceneDataManager>();
 
         return m_shelterDataManager;
-    }
-
-    private ManufacturingManager CacheManufacturingManager()
-    {
-        if (m_manufacturingManager == null)
-            m_manufacturingManager = FindFirstObjectByType<ManufacturingManager>();
-
-        return m_manufacturingManager;
-    }
-
-    private MedicalManager CacheMedicalManager()
-    {
-        if (m_medicalManager == null)
-            m_medicalManager = FindFirstObjectByType<MedicalManager>(FindObjectsInactive.Include);
-
-        return m_medicalManager;
     }
 
     private static bool HasSuccessfulFieldResult()

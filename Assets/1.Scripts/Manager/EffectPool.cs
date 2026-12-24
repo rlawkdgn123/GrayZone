@@ -185,8 +185,17 @@ public sealed class EffectPool : MonoBehaviour
         }
 
         Transform t = instance.transform;
-        t.SetParent(parent, false);
+        // 프리팹의 월드 크기를 먼저 복원한 뒤 부모를 붙입니다. 콜라이더 부모가 큰 배율이나
+        // 비균일 배율을 가진 경우 localScale을 그대로 유지하면 데칼이 그 배율만큼 확대됩니다.
+        // 비풀링 생성 경로(FeedbackPlaybackUtility)와 같은 방식으로 월드 변환을 보존해야 합니다.
+        t.SetParent(null, false);
+        t.localScale = prefab.transform.localScale;
         t.SetPositionAndRotation(position, rotation);
+
+        if (parent != null)
+        {
+            t.SetParent(parent, true);
+        }
 
         instance.SetActive(true);
         FeedbackPlaybackUtility.RestartPlayback(instance);

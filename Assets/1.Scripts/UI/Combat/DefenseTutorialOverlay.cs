@@ -70,6 +70,13 @@ public class DefenseTutorialOverlay : MonoBehaviour
 
     /// <summary>프리팹 인스턴스 안의 넘김 키 게이지 채움 링입니다. 없으면 null입니다.</summary>
     private Image m_overrideGaugeFill;
+    private TutorialPage? m_overridePage;
+    private (TMP_Text Label, string Text) m_overrideTitle;
+    private (TMP_Text Label, string Text) m_overrideBody;
+    private (TMP_Text Label, string Text) m_overrideHint;
+    private Transform m_overrideKeyIcons;
+    private bool m_overrideIconsVisible;
+    private TextWrappingModes m_overrideBodyWrapping;
 
     /// <summary>압축 표시 중인지 여부입니다.</summary>
     private bool m_isCompact;
@@ -101,6 +108,7 @@ public class DefenseTutorialOverlay : MonoBehaviour
     {
         AutoFindReferences();
         EnsureSortingCanvas();
+        GameplayTextLocalization.LanguageChanged += RefreshLanguage;
 
         // 첫 페이지는 TutorialManager가 띄웁니다. 매니저가 없으면 안내는 뜨지 않습니다.
         if (!m_showRequested)
@@ -158,13 +166,18 @@ public class DefenseTutorialOverlay : MonoBehaviour
         SetPanelVisible(true);
     }
 
+    private void OnDestroy()
+    {
+        GameplayTextLocalization.LanguageChanged -= RefreshLanguage;
+    }
+
     /// <summary>
-    /// 완성된 튜토리얼 패널 프리팹을 그대로 띄웁니다. 공용 패널은 끄고, 프리팹 안의 글과 이미지는 바꾸지 않습니다.
+    /// 완성된 튜토리얼 패널을 띄웁니다. 영어에서는 페이지 데이터의 문구를 프리팹 텍스트 칸에 표시합니다.
     /// </summary>
     /// <remarks>
     /// 프리팹 루트는 화면(1920x1080) 기준으로 자리를 잡아 둡니다. 넘김 키 게이지는 프리팹 안 'KeyGauge/Fill'을 채웁니다.
     /// </remarks>
-    public void ShowPrefab(GameObject panelPrefab)
+    public void ShowPrefab(GameObject panelPrefab, TutorialPage page)
     {
         m_showRequested = true;
         AutoFindReferences();
@@ -172,6 +185,60 @@ public class DefenseTutorialOverlay : MonoBehaviour
         ApplyCompactLayout(false);
         SetNoticeVisible(true);
         SpawnOverride(panelPrefab);
+        Transform root = m_overrideInstance.transform;
+        m_overridePage = page;
+        m_overrideTitle = CaptureText(root, TitleName);
+        m_overrideBody = CaptureText(root, BodyName);
+        m_overrideHint = CaptureText(root, HintName);
+        m_overrideBodyWrapping = m_overrideBody.Label != null ? m_overrideBody.Label.textWrappingMode : TextWrappingModes.NoWrap;
+        m_overrideKeyIcons = FindDescendant<Transform>(root, "KeyIcons");
+        m_overrideIconsVisible = m_overrideKeyIcons != null && m_overrideKeyIcons.gameObject.activeSelf;
+        RefreshLanguage(GameplayTextLocalization.Language);
+    }
+
+    private static (TMP_Text Label, string Text) CaptureText(Transform root, string name)
+    {
+        TMP_Text label = FindDescendant<TMP_Text>(root, name);
+        return (label, label != null ? GameplayTextLocalization.GetOriginalText(label) : null);
+    }
+
+    private void RefreshLanguage(SettingsLanguage language)
+    {
+        if (!m_overridePage.HasValue || m_overrideInstance == null)
+        {
+            if (m_panelRoot != null && m_panelRoot.activeSelf && !m_isCompact)
+            {
+                FitPanelToBody(true);
+            }
+            return;
+        }
+
+        TutorialPage page = m_overridePage.Value;
+        bool english = language == SettingsLanguage.English;
+        bool replaceBody = english && GameplayTextLocalization.Translate(page.Body) != page.Body;
+        if (m_overrideKeyIcons != null)
+        {
+            // 본문에 배치된 아이콘 자리는 영어에서 키 이름으로 읽힙니다. 하단 넘김 키와 게이지는 공용입니다.
+            m_overrideKeyIcons.gameObject.SetActive(m_overrideIconsVisible && !replaceBody);
+        }
+        if (m_overrideBody.Label != null)
+        {
+            m_overrideBody.Label.textWrappingMode = replaceBody ? TextWrappingModes.Normal : m_overrideBodyWrapping;
+        }
+
+        ApplyPrefabText(m_overrideTitle, page.Title);
+        ApplyPrefabText(m_overrideBody, page.Body);
+        ApplyPrefabText(m_overrideHint, FindDescendant<Transform>(m_overrideInstance.transform, "HintKey") != null
+            ? "를 길게 누르면 안내를 넘깁니다."
+            : page.Hint);
+    }
+
+    private static void ApplyPrefabText((TMP_Text Label, string Text) entry, string englishSource)
+    {
+        if (entry.Label != null)
+        {
+            GameplayTextLocalization.SetText(entry.Label, entry.Text, englishSource);
+        }
     }
 
     /// <summary>공용 패널을 끄고 프리팹을 이 오브젝트 아래에 띄웁니다. 게이지 채움 링이 있으면 기억해 둡니다.</summary>
@@ -357,6 +424,7 @@ public class DefenseTutorialOverlay : MonoBehaviour
         }
 
         m_overrideGaugeFill = null;
+        m_overridePage = null;
     }
 
     private void AutoFindReferences()
@@ -435,25 +503,24 @@ public class DefenseTutorialOverlay : MonoBehaviour
         {
             if (!string.IsNullOrEmpty(page.Title))
             {
-                title.text = page.Title;
+                GameplayTextLocalization.SetText(title, page.Title);
             }
             else if (title == m_titleText && m_templateTitle != null)
             {
-                title.text = m_templateTitle;
+                GameplayTextLocalization.SetText(title, m_templateTitle);
             }
         }
 
         if (body != null)
         {
             // Figma 본문 줄 간격(39px)을 폰트와 관계없이 맞추려고 줄 간격 태그를 앞에 붙입니다.
-            body.text = m_bodyLineHeight > 0.0f
-                ? $"<line-height={m_bodyLineHeight:0.##}px>{page.Body}"
-                : page.Body;
+            string prefix = m_bodyLineHeight > 0.0f ? $"<line-height={m_bodyLineHeight:0.##}px>" : string.Empty;
+            GameplayTextLocalization.SetText(body, page.Body, fitToBounds: false, prefix: prefix);
         }
 
         if (hint != null)
         {
-            hint.text = page.Hint;
+            GameplayTextLocalization.SetText(hint, page.Hint);
         }
 
         if (image != null)
@@ -509,6 +576,19 @@ public class DefenseTutorialOverlay : MonoBehaviour
         {
             m_overrideGaugeFill.fillAmount = Mathf.Clamp01(progress01);
         }
+    }
+
+    private static T FindDescendant<T>(Transform root, string name) where T : Component
+    {
+        foreach (T child in root.GetComponentsInChildren<T>(true))
+        {
+            if (child.name == name)
+            {
+                return child;
+            }
+        }
+
+        return null;
     }
 
     private static T FindChild<T>(Transform root, string name) where T : Component

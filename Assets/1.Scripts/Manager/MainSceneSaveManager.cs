@@ -63,13 +63,18 @@ public class MainSceneSaveManager : MonoBehaviour
     /// <summary>고른 난이도로 새 게임 데이터를 만듭니다. 난이도는 첫 체크포인트 저장에 함께 들어갑니다.</summary>
     public bool StartNewGame(GameDifficulty difficulty)
     {
+        return StartNewGame(defaultSaveData, difficulty, this);
+    }
+
+    internal static bool StartNewGame(DefaultSaveData settings, GameDifficulty difficulty, Object context = null)
+    {
         if (GameDataManager.Instance == null)
         {
             Debug.LogWarning("[MainSceneSaveManager] GameDataManager.Instance is null.");
             return false;
         }
 
-        SaveData newGameSaveData = CreateNewGameSaveData();
+        SaveData newGameSaveData = CreateNewGameSaveData(settings, context);
         if (newGameSaveData == null)
         {
             return false;
@@ -79,7 +84,7 @@ public class MainSceneSaveManager : MonoBehaviour
 
         // 일시정지 메뉴로 타이틀에 돌아온 경우 이전 판의 저장 밖 값(날짜·분대·필드 결과 등)이 남지 않게 먼저 비웁니다.
         GameDataManager.Instance.ResetSessionState();
-        GameDataManager.Instance.InitializeCharacters(defaultSaveData.CreateStartingCharacterSnapshots());
+        GameDataManager.Instance.InitializeCharacters(settings.CreateStartingCharacterSnapshots());
         GameDataManager.Instance.ApplySaveData(newGameSaveData);
         // 새 게임으로 셸터에 처음 배치된 상태를 첫 게임오버 복구 지점으로 저장합니다.
         GameDataManager.Instance.RequestCheckpointAutoSave();
@@ -101,30 +106,29 @@ public class MainSceneSaveManager : MonoBehaviour
     /// <summary>고른 난이도로 새 게임 데이터를 만들고 셸터로 이동합니다. 타이틀의 난이도 선택 팝업이 부릅니다.</summary>
     public void StartNewGameAndEnterShelter(GameDifficulty difficulty)
     {
-        if (StartNewGame(difficulty))
+        if (defaultSaveData == null)
         {
-            SceneTransitionController.LoadScene(ShelterSceneName);
+            Debug.LogWarning("[MainSceneSaveManager] DefaultSaveData is not assigned.", this);
             return;
         }
 
-        // 타이틀 씬을 에디터에서 단독 실행하면 GameManager(부트스트랩 씬)가 없어 새 게임을 만들 수 없습니다.
-        // 버튼이 아무 반응 없이 멈추지 않도록 부트스트랩부터 시작합니다.
-        if (GameManager.Instance == null && Application.CanStreamedLevelBeLoaded(DemoTitleReset.BootSceneName))
-        {
-            Debug.LogWarning("[MainSceneSaveManager] GameManager가 없어 부트스트랩 씬부터 시작합니다.", this);
-            SceneTransitionController.LoadScene(DemoTitleReset.BootSceneName);
-        }
+        SceneTransitionController.LoadScene(ShelterSceneName, (defaultSaveData, difficulty));
     }
 
     public SaveData CreateNewGameSaveData()
     {
-        if (defaultSaveData == null)
+        return CreateNewGameSaveData(defaultSaveData, this);
+    }
+
+    private static SaveData CreateNewGameSaveData(DefaultSaveData settings, Object context)
+    {
+        if (settings == null)
         {
-            Debug.LogWarning("[MainSceneSaveManager] DefaultSaveData is not assigned.", this);
+            Debug.LogWarning("[MainSceneSaveManager] DefaultSaveData is not assigned.", context);
             return null;
         }
 
-        return defaultSaveData.CreateSaveData();
+        return settings.CreateSaveData();
     }
 
     private bool TryRejectDuplicate()

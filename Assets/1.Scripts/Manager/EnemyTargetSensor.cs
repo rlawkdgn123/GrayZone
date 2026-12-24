@@ -280,8 +280,11 @@ public class EnemyTargetSensor : MonoBehaviour
         m_noiseAwarenessDecayPerSecond = balance.NoiseAwarenessDecayPerSecond;
     }
 
+    private NavMeshAgent m_agent;
+
     private void Awake()
     {
+        TryGetComponent(out m_agent);
         m_pathBuffer = new NavMeshPath();
         m_resolvedObstacleMask = EnemyLayers.ResolveObstacleMask(m_obstacleLayer, this, "시야 차단");
 
@@ -1245,12 +1248,18 @@ public class EnemyTargetSensor : MonoBehaviour
     /// <remarks>직선거리가 아니라 경로 거리로 대상을 고르라는 §5.7.3 규칙 때문에 필요합니다.</remarks>
     private float GetPathDistance(Vector3 destination)
     {
+        if (m_agent == null)
+        {
+            return float.PositiveInfinity;
+        }
+
         if (m_pathBuffer == null)
         {
             m_pathBuffer = new NavMeshPath();
         }
 
-        if (!NavMesh.CalculatePath(transform.position, destination, NavMesh.AllAreas, m_pathBuffer)
+        var filter = new NavMeshQueryFilter { agentTypeID = m_agent.agentTypeID, areaMask = m_agent.areaMask };
+        if (!NavMesh.CalculatePath(transform.position, destination, filter, m_pathBuffer)
             || m_pathBuffer.status != NavMeshPathStatus.PathComplete)
         {
             return float.PositiveInfinity;

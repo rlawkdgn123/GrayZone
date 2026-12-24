@@ -1,3 +1,5 @@
+using FMOD.Studio;
+using FMODUnity;
 using UnityEngine;
 using VInspector;
 
@@ -16,8 +18,11 @@ using VInspector;
 /// </remarks>
 [DisallowMultipleComponent]
 public sealed class DefenseRepairInteractable : MonoBehaviour,
-    IInteractable, IInteractionRequirement, IRepeatingHoldInteractable, IInteractionHudInfo
+    IInteractable, IInteractionRequirement, IRepeatingHoldInteractable, IInteractionHudInfo, IHoldInteractable
 {
+    private const string RepairLoopEventPath = "event:/World/Defense/GateRepairLoop";
+    private const float HoldSignalGraceSeconds = 0.2f;
+
     [Tooltip("수리할 방어 목표 체력입니다. 비워 두면 같은 오브젝트에서 찾습니다.")]
     [SerializeField] private DefenseEventHealth m_health;
 
@@ -62,13 +67,19 @@ public sealed class DefenseRepairInteractable : MonoBehaviour,
     [Tooltip("내구도가 가득 차 수리할 수 없을 때 비용 옆에 붙일 문구입니다.")]
     [SerializeField] private string m_fullHealthMessage = "내구도가 가득 찼습니다";
 
+    private EventInstance m_repairLoopInstance;
+    private float m_lastHoldSignalTime = float.NegativeInfinity;
+    private bool m_loggedMissingRepairLoop;
+
     /// <summary>한 바퀴에 회복하는 체력입니다.</summary>
     public int RepairAmount => m_health != null
         ? Mathf.Max(1, Mathf.CeilToInt(m_health.MaxHP * m_repairRatio))
         : 0;
 
     /// <summary>한 바퀴에 소모하는 자원입니다.</summary>
-    public ResourceCost Cost => new ResourceCost(m_costResourceId, m_costAmount);
+    public ResourceCost Cost => TutorialFlowDirector.IsAnyRunning
+        ? default
+        : new ResourceCost(m_costResourceId, m_costAmount);
 
     /// <inheritdoc />
     public float HoldDuration => m_holdDuration;
@@ -127,6 +138,25 @@ public sealed class DefenseRepairInteractable : MonoBehaviour,
         }
     }
 
+    private void Update()
+    {
+        if (m_repairLoopInstance.isValid()
+            && Time.unscaledTime - m_lastHoldSignalTime > HoldSignalGraceSeconds)
+        {
+            StopRepairLoop(true);
+        }
+    }
+
+    private void OnDisable()
+    {
+        StopRepairLoop(false);
+    }
+
+    private void OnDestroy()
+    {
+        StopRepairLoop(false);
+    }
+
     /// <inheritdoc />
     /// <remarks>파괴됐거나 수리를 꺼 두었으면 대상에서 빠집니다. 체력이 가득 찬 것과 자원이 모자란 것은 빼지 않습니다(안내를 보여 주기 위해).</remarks>
     public bool CanInteract(GameObject interactor)
@@ -161,6 +191,85 @@ public sealed class DefenseRepairInteractable : MonoBehaviour,
         }
 
         m_health.Heal(RepairAmount);
+    }
+
+    /// <inheritdoc />
+    public void BeginHold(GameObject interactor)
+    {
+        MarkHoldSignal();
+        StartRepairLoop();
+    }
+
+    /// <inheritdoc />
+    public void UpdateHold(GameObject interactor, float progress01)
+    {
+        MarkHoldSignal();
+    }
+
+    /// <inheritdoc />
+    public void CancelHold(GameObject interactor)
+    {
+        StopRepairLoop(true);
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// 반복 수리의 각 1.5초 틱에서는 루프를 재시작하지 않습니다. 다음 틱이 바로 시작되면 계속 재생하고,
+    /// 최대 내구도나 자원 부족으로 더 이상 반복할 수 없으면 여기서 멈춥니다.
+    /// </remarks>
+    public void CompleteHold(GameObject interactor)
+    {
+        MarkHoldSignal();
+        if (!m_repeatWhileHeld || IsFullHealth || !CanPayCost())
+        {
+            StopRepairLoop(true);
+        }
+    }
+
+    private void MarkHoldSignal()
+    {
+        m_lastHoldSignalTime = Time.unscaledTime;
+    }
+
+    private void StartRepairLoop()
+    {
+        if (m_repairLoopInstance.isValid() || !SoundManager.IsReady)
+        {
+            return;
+        }
+
+        try
+        {
+            m_repairLoopInstance = SoundManager.Instance.CreateInstance(RepairLoopEventPath, gameObject);
+            m_repairLoopInstance.start();
+        }
+        catch (EventNotFoundException exception)
+        {
+            m_repairLoopInstance.clearHandle();
+            if (m_loggedMissingRepairLoop)
+            {
+                return;
+            }
+
+            m_loggedMissingRepairLoop = true;
+            Debug.LogWarning(
+                $"[DefenseRepairInteractable] FMOD 이벤트를 찾지 못했습니다: {RepairLoopEventPath}\n{exception.Message}",
+                this);
+        }
+    }
+
+    private void StopRepairLoop(bool allowFadeOut)
+    {
+        if (!m_repairLoopInstance.isValid())
+        {
+            m_repairLoopInstance.clearHandle();
+            return;
+        }
+
+        m_repairLoopInstance.stop(
+            allowFadeOut ? FMOD.Studio.STOP_MODE.ALLOWFADEOUT : FMOD.Studio.STOP_MODE.IMMEDIATE);
+        m_repairLoopInstance.release();
+        m_repairLoopInstance.clearHandle();
     }
 
     /// <summary>자원을 실제로 내지 않고 지금 낼 수 있는지만 확인합니다.</summary>

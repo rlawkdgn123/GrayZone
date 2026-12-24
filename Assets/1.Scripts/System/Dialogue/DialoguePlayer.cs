@@ -60,6 +60,7 @@ public sealed class DialoguePlayer : MonoBehaviour
     private int m_lineIndex = NoLine;
     private float m_lineTimer;
     private bool m_holdLastLine;
+    private bool m_allowAutoAdvanceInput;
     private Action m_onFinished;
     private DialogueSpeechBubble m_activeBubble;
 
@@ -77,6 +78,11 @@ public sealed class DialoguePlayer : MonoBehaviour
     /// <param name="onFinished">모든 줄을 넘겼을 때(유지 모드는 마지막 줄이 뜬 순간) 한 번 불립니다. 선택 항목입니다.</param>
     public void Play(IReadOnlyList<DialogueLine> lines, bool holdLastLine, Action onFinished)
     {
+        Play(lines, holdLastLine, onFinished, false);
+    }
+
+    private void Play(IReadOnlyList<DialogueLine> lines, bool holdLastLine, Action onFinished, bool allowAutoAdvanceInput)
+    {
         Stop();
 
         if (lines != null)
@@ -88,6 +94,7 @@ public sealed class DialoguePlayer : MonoBehaviour
         }
 
         m_holdLastLine = holdLastLine;
+        m_allowAutoAdvanceInput = allowAutoAdvanceInput;
         m_onFinished = onFinished;
 
         if (m_lines.Count == 0)
@@ -105,10 +112,11 @@ public sealed class DialoguePlayer : MonoBehaviour
     /// <param name="line">띄울 줄입니다.</param>
     /// <param name="hold">켜면 줄을 넘기지 않고 띄워 두고, 뜨는 순간 끝 알림을 보냅니다. 내리는 것은 부른 쪽이 합니다.</param>
     /// <param name="onFinished">줄을 넘겼을 때(유지 모드는 뜬 순간) 한 번 불립니다. 선택 항목입니다.</param>
-    public void PlayLine(DialogueLine line, bool hold, Action onFinished)
+    /// <param name="allowAutoAdvanceInput">자동으로 넘어가는 줄도 넘김 키로 먼저 넘길 수 있게 합니다.</param>
+    public void PlayLine(DialogueLine line, bool hold, Action onFinished, bool allowAutoAdvanceInput = false)
     {
         m_singleLine[0] = line;
-        Play(m_singleLine, hold, onFinished);
+        Play(m_singleLine, hold, onFinished, allowAutoAdvanceInput);
     }
 
     /// <summary>대사를 멈추고 대화창과 말풍선을 내립니다. 끝 알림은 보내지 않습니다.</summary>
@@ -128,18 +136,42 @@ public sealed class DialoguePlayer : MonoBehaviour
     private void Update()
     {
         // 일시정지 메뉴가 열린 동안은 대사를 넘기지 않습니다(컷신 타임라인도 같이 멈춥니다).
-        if (!IsPlaying || IsHoldingLastLine || GameplayPauseMenuController.IsGameplayPausedByMenu)
+        if (!IsPlaying)
         {
+            return;
+        }
+
+        if (GameplayPauseMenuController.IsGameplayPausedByMenu)
+        {
+            m_window?.SetAdvanceHint(null, false);
             return;
         }
 
         m_lineTimer += Time.unscaledDeltaTime;
 
         DialogueLine line = m_lines[m_lineIndex];
-        bool advance = !line.HasText
-            || (line.AdvanceMode == DialogueAdvanceMode.Auto
-                ? m_lineTimer >= ResolveAutoSeconds(line)
-                : m_lineTimer >= m_inputGuardSeconds && WasAdvancePressed());
+        bool isAuto = line.AdvanceMode == DialogueAdvanceMode.Auto;
+        bool acceptsKey = (!isAuto || m_allowAutoAdvanceInput) && m_lineTimer >= m_inputGuardSeconds
+            && Keyboard.current != null && m_advanceKey != Key.None;
+        bool advancePressed = acceptsKey && WasAdvancePressed();
+        if (advancePressed && line.HasText)
+        {
+            bool revealedWindow = ResolveWindow()?.TryRevealText() == true;
+            bool revealedBubble = m_activeBubble != null && m_activeBubble.TryRevealText();
+            if (revealedWindow || revealedBubble)
+            {
+                UpdateAdvanceHint(line, acceptsKey);
+                return;
+            }
+        }
+
+        UpdateAdvanceHint(line, acceptsKey);
+        if (IsHoldingLastLine)
+        {
+            return;
+        }
+
+        bool advance = !line.HasText || advancePressed || (isAuto && m_lineTimer >= ResolveAutoSeconds(line));
 
         if (advance)
         {
@@ -159,6 +191,18 @@ public sealed class DialoguePlayer : MonoBehaviour
         }
 
         EnterLine(next);
+    }
+
+    private void UpdateAdvanceHint(DialogueLine line, bool acceptsKey)
+    {
+        if (m_window == null || !m_allowAutoAdvanceInput)
+        {
+            return;
+        }
+
+        bool reveal = m_window.CanRevealText || (m_activeBubble != null && m_activeBubble.CanRevealText);
+        bool show = acceptsKey && line.HasText && (reveal || !IsHoldingLastLine);
+        m_window.SetAdvanceHint(show ? Keyboard.current[m_advanceKey].displayName : null, reveal);
     }
 
     private void EnterLine(int index)
@@ -242,8 +286,8 @@ public sealed class DialoguePlayer : MonoBehaviour
             m_activeBubble.Hide();
         }
 
-        m_activeBubble = bubble;
-        if (bubble != null && !string.IsNullOrWhiteSpace(text))
+        m_activeBubble = !string.IsNullOrWhiteSpace(text) ? bubble : null;
+        if (m_activeBubble != null)
         {
             bubble.Show(text);
         }

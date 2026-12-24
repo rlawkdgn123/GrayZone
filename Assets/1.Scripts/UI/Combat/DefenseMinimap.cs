@@ -64,13 +64,16 @@ public class DefenseMinimap : MonoBehaviour
     [Tooltip("맵 이미지 위쪽이 가리키는 월드 방향(도)입니다. 0이면 +Z, 90이면 +X가 화면 위쪽입니다.")]
     [SerializeField] private float m_upYaw;
 
-    [Tooltip("아이콘 크기 배율입니다. 아이콘 원본 픽셀 크기에 곱합니다. 맵 이미지 원본과 표시 크기가 같으면 1입니다.")]
+    [Tooltip("모든 미니맵 아이콘의 표시 기준 크기에 곱하는 공통 배율입니다.")]
     [Min(0.01f)]
     [SerializeField] private float m_iconScale = 1.0f;
 
     [Header("Squad")]
     [Tooltip("분대원 아이콘입니다. SquadManager의 분대원 순서와 같은 순서입니다. 비어 있는 칸의 분대원은 표시하지 않습니다.")]
     [SerializeField] private Texture[] m_memberIcons;
+
+    [Tooltip("원본 텍스처 해상도와 무관한 분대원 아이콘의 최종 UI 크기입니다.")]
+    [SerializeField] private Vector2 m_memberIconDisplaySize = new Vector2(15.0f, 20.0f);
 
     [Tooltip("켜면 이탈(사망)한 분대원 아이콘을 숨깁니다.")]
     [SerializeField] private bool m_hideDeadMembers = true;
@@ -82,6 +85,9 @@ public class DefenseMinimap : MonoBehaviour
     [Header("Enemy")]
     [Tooltip("적 아이콘입니다. 방향 없이 위치만 표시합니다.")]
     [SerializeField] private Texture m_enemyIcon;
+
+    [Tooltip("원본 텍스처 해상도와 무관한 적 아이콘의 최종 UI 크기입니다.")]
+    [SerializeField] private Vector2 m_enemyIconDisplaySize = new Vector2(12.5f, 12.5f);
 
     [Tooltip("살아 있는 적 목록을 다시 찾는 간격(초)입니다. 위치는 매 프레임 갱신합니다.")]
     [Min(0.05f)]
@@ -323,7 +329,14 @@ public class DefenseMinimap : MonoBehaviour
             int slot = m_memberMarkers.Count;
             Texture icon = m_memberIcons != null && slot < m_memberIcons.Length ? m_memberIcons[slot] : null;
             // 아이콘의 뾰족한 끝(위쪽)이 바라보는 방향이므로 중심을 둥근 부분에 둡니다.
-            m_memberMarkers.Add(icon != null ? CreateMarker(m_squadLayer, "Member_" + slot, icon, new Vector2(0.5f, 0.3125f)) : null);
+            m_memberMarkers.Add(icon != null
+                ? CreateMarker(
+                    m_squadLayer,
+                    "Member_" + slot,
+                    icon,
+                    new Vector2(0.5f, 0.3125f),
+                    m_memberIconDisplaySize)
+                : null);
         }
 
         return m_memberMarkers[index];
@@ -358,7 +371,12 @@ public class DefenseMinimap : MonoBehaviour
 
             while (m_enemyMarkers.Count <= shown)
             {
-                m_enemyMarkers.Add(CreateMarker(m_enemyLayer, "Enemy_" + m_enemyMarkers.Count, m_enemyIcon, new Vector2(0.5f, 0.5f)));
+                m_enemyMarkers.Add(CreateMarker(
+                    m_enemyLayer,
+                    "Enemy_" + m_enemyMarkers.Count,
+                    m_enemyIcon,
+                    new Vector2(0.5f, 0.5f),
+                    m_enemyIconDisplaySize));
             }
 
             RawImage marker = m_enemyMarkers[shown];
@@ -589,6 +607,16 @@ public class DefenseMinimap : MonoBehaviour
 
     private RawImage CreateMarker(RectTransform parent, string markerName, Texture icon, Vector2 pivot)
     {
+        return CreateMarker(parent, markerName, icon, pivot, Vector2.zero);
+    }
+
+    private RawImage CreateMarker(
+        RectTransform parent,
+        string markerName,
+        Texture icon,
+        Vector2 pivot,
+        Vector2 displaySize)
+    {
         GameObject go = new GameObject(markerName, typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
         go.layer = parent.gameObject.layer;
         RectTransform rt = (RectTransform)go.transform;
@@ -596,12 +624,26 @@ public class DefenseMinimap : MonoBehaviour
         rt.anchorMin = new Vector2(0.5f, 0.5f);
         rt.anchorMax = new Vector2(0.5f, 0.5f);
         rt.pivot = pivot;
-        rt.sizeDelta = new Vector2(icon.width, icon.height) * m_iconScale;
+        rt.sizeDelta = ResolveMarkerSize(icon, displaySize);
 
         RawImage image = go.GetComponent<RawImage>();
         image.texture = icon;
         image.raycastTarget = false;
         return image;
+    }
+
+    /// <summary>
+    /// 고해상도 원본으로 교체되어도 화면상의 아이콘 크기가 바뀌지 않도록 지정된 UI 크기를 사용합니다.
+    /// 지정 크기가 없으면 함정처럼 기존 원본 픽셀 크기에 공통 배율을 적용합니다.
+    /// </summary>
+    private Vector2 ResolveMarkerSize(Texture icon, Vector2 displaySize)
+    {
+        if (displaySize.x > 0.0f && displaySize.y > 0.0f)
+        {
+            return displaySize;
+        }
+
+        return new Vector2(icon.width, icon.height) * m_iconScale;
     }
 
     private static void SetVisible(Graphic graphic, bool visible)

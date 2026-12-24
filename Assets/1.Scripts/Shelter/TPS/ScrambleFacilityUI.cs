@@ -25,7 +25,7 @@ public sealed class ScrambleFacilityUI : MonoBehaviour, IFacilityStageSource
 
         public RectTransform CardRoot => m_cardRoot;
         public Sprite Icon => m_iconImage != null ? m_iconImage.sprite : null;
-        public string DisplayName => m_nameText != null ? m_nameText.text : string.Empty;
+        public string DisplayName => m_nameText != null ? GameplayTextLocalization.GetOriginalText(m_nameText) : string.Empty;
 
         public void Cache(Transform uiRoot, string rowPath)
         {
@@ -268,7 +268,10 @@ public sealed class ScrambleFacilityUI : MonoBehaviour, IFacilityStageSource
     private void RefreshCardButton(Button button, ScrambleUpgradeType upgradeType)
     {
         if (button != null)
+        {
             button.interactable = UsesSelection || m_facility.CanUpgrade(upgradeType);
+            FacilityButtonHover.BindCard(button);
+        }
     }
 
     private void RefreshSelectedDetail()
@@ -517,7 +520,10 @@ public sealed class ScrambleFacilityUI : MonoBehaviour, IFacilityStageSource
         if (m_battleSceneButton != null)
             m_battleSceneButton.onClick.AddListener(HandleBattleSceneClicked);
         if (m_backButton != null)
+        {
+            FacilityButtonHover.BindBack(m_backButton);
             m_backButton.onClick.AddListener(HandleBackClicked);
+        }
         if (UsesSelection)
         {
             m_upgradeConfirmButton.onClick.AddListener(HandleUpgradeConfirmClicked);
@@ -714,7 +720,7 @@ public sealed class ScrambleFacilityUI : MonoBehaviour, IFacilityStageSource
     private static void SetText(TMP_Text target, string value)
     {
         if (target != null)
-            target.text = value;
+            GameplayTextLocalization.SetText(target, value);
     }
 
     private static void SetActive(GameObject target, bool active)

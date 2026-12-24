@@ -390,7 +390,10 @@ public sealed class ManufacturingUI : MonoBehaviour, IFacilityStageSource
         UnbindBackButton();
         m_boundBackButton = m_backButton;
         if (m_boundBackButton != null)
+        {
+            FacilityButtonHover.BindBack(m_boundBackButton);
             m_boundBackButton.onClick.AddListener(HandleBackButtonClicked);
+        }
     }
 
     private void UnbindBackButton()

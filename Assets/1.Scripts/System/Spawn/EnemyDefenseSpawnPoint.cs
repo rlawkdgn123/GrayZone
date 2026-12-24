@@ -28,9 +28,22 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
     [Foldout("Defense Route")]
     [Tooltip("이 스포너의 공격로 이름입니다. 방어전 SO의 공격로 이름과 같아야 그 공격로의 웨이브를 실행합니다. 예: Bridge, Tunnel. 대소문자를 구분하고 앞뒤 공백은 무시합니다.")]
     [SerializeField] private string m_routeId;
+    [Tooltip("기존 웨이브 편성을 공유할 때 사용할 스테이지 공격로 키입니다. 비어 있으면 Route ID를 그대로 사용합니다.")]
+    [SerializeField] private string m_waveScheduleId;
 
     [Tooltip("이 지점에서 생성된 적이 먼저 순서대로 통과할 웨이포인트 목록입니다. 비어 있으면 Defense 성향에 따른 목표 선택을 즉시 시작합니다.")]
     [SerializeField] private List<Transform> m_waypoints = new List<Transform>();
+
+    [Tooltip("좌우 편차를 적용할 첫 번째와 마지막 웨이포인트 번호입니다(1부터, 양 끝 포함).")]
+    [SerializeField] private Vector2Int m_spreadWaypointRange;
+    [Tooltip("경로 진행 방향 기준 좌우 최대 편차(m). 0이면 기존 경로를 그대로 사용합니다.")]
+    [SerializeField, Min(0f)] private float m_waypointHalfWidth;
+
+    [Tooltip("선택 사항: 일반 그룹이 차례로 사용할 실제 출발지와 경유지. 웨이브 시계, 풀, 생존 수는 원래 스포너가 소유합니다. 고정 그룹은 원래 길을 씁니다.")]
+    [SerializeField] private List<EnemyDefenseSpawnPoint> m_groupLanes = new List<EnemyDefenseSpawnPoint>();
+    private int m_nextLane;
+    private EnemyDefenseSpawnPoint m_emittingLane;
+    protected override EnemySpawnPoint SpawnGeometry => m_emittingLane != null ? m_emittingLane : this;
 
     [Tooltip("웨이포인트 통과 후 향할 외부 방어선 또는 방어 목표 위치입니다. Player First 적도 유효한 플레이어가 없으면 이 위치를 사용합니다.")]
     [EndFoldout]
@@ -81,6 +94,7 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
 
     /// <summary>이 스포너의 공격로 이름입니다. 앞뒤 공백은 뺍니다.</summary>
     public string RouteId => m_routeId != null ? m_routeId.Trim() : string.Empty;
+    public string WaveScheduleId => string.IsNullOrWhiteSpace(m_waveScheduleId) ? RouteId : m_waveScheduleId.Trim();
 
     /// <summary>방어전 스포너는 웨이브 SO로만 생성하므로 인스펙터의 Spawn Entries 목록을 숨깁니다.</summary>
     protected override bool HidesInspectorEntries => true;
@@ -98,7 +112,7 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
         EndCombat();
 
         var entries = new HashSet<EnemySpawnEntrySO>();
-        stage?.CollectEntries(RouteId, entries);
+        stage?.CollectEntries(WaveScheduleId, entries);
         UseExternalEntries(entries);
     }
 
@@ -120,6 +134,7 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
 
         m_combatActive = true;
         m_currentWave = wave;
+        m_nextLane = 0;
         m_pendingGroup = null;
         m_shuffleBag.Clear();
         m_shuffleIndex = 0;
@@ -201,10 +216,18 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
 
         m_debugTimeToNextSpawn = 0.0f;
         int availableSlots = GetAvailableEnemySlots();
-        if (!TrySpawnGroup(m_pendingGroup, availableSlots, true, m_currentWave.TargetGroupValue))
+        int lanes = m_groupLanes.Count;
+        m_emittingLane = lanes > 0 ? m_groupLanes[m_nextLane % lanes] : null;
+        try
         {
-            return;
+            if (!TrySpawnGroup(m_pendingGroup, availableSlots, true, m_currentWave.TargetGroupValue))
+                return;
         }
+        finally
+        {
+            m_emittingLane = null;
+        }
+        if (lanes > 0) m_nextLane = (m_nextLane + 1) % lanes;
 
         m_pendingGroup = null;
         m_nextSpawnTime = Time.time + m_currentWave.SampleSpawnInterval();
@@ -299,10 +322,16 @@ public sealed class EnemyDefenseSpawnPoint : EnemySpawnPoint
 
         if (enemy != null && entry != null)
         {
+            EnemyDefenseSpawnPoint lane = m_emittingLane != null ? m_emittingLane : this;
+            float lateralOffset = lane.m_waypointHalfWidth > 0f
+                ? Random.Range(-lane.m_waypointHalfWidth, lane.m_waypointHalfWidth)
+                : 0f;
             enemy.ConfigureDefenseSpawn(
-                m_waypoints,
-                m_targetPosition,
-                entry.PrioritizeWaypointsForPlayerFirst);
+                lane.m_waypoints,
+                lane.m_targetPosition,
+                entry.PrioritizeWaypointsForPlayerFirst,
+                lane.m_spreadWaypointRange,
+                lateralOffset);
         }
     }
 

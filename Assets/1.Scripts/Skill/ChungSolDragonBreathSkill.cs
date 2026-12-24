@@ -10,6 +10,9 @@ public sealed class ChungSolDragonBreathSkill : CharacterSkill
              "용숨결 효과 프리팹 값을 그대로 씁니다. 같은 SO를 용숨결 효과 인스턴스에도 주입합니다.")]
     [SerializeField] private ChungSolDragonBreathSkillSO m_balanceSO;
 
+    [Tooltip("용숨결탄을 발사할 때 기본 샷건 총성 대신 재생할 FMOD 이벤트입니다.")]
+    [SerializeField] private FMODUnity.EventReference m_dragonBreathShotEvent;
+
     [Tooltip("용숨결탄 전용 재장전 속도 배율입니다. 2이면 일반 재장전보다 2배 빠르게 모션과 장전이 완료됩니다. " +
              "밸런스 SO가 있으면 SO 값으로 덮입니다.")]
     [Min(0.01f)]
@@ -244,8 +247,30 @@ public sealed class ChungSolDragonBreathSkill : CharacterSkill
         }
 
         effect.Play(shot.Origin, shot.Direction.normalized, Faction.Player, gameObject, m_gun);
+        PlayDragonBreathShotSound();
         NotifyStateChanged();
         return true;
+    }
+
+    /// <summary>전용 총성과 화염 레이어가 함께 들어 있는 용숨결탄 one-shot을 현재 캐릭터에 붙여 재생합니다.</summary>
+    private void PlayDragonBreathShotSound()
+    {
+        if (m_dragonBreathShotEvent.IsNull || !SoundManager.IsReady)
+        {
+            return;
+        }
+
+        try
+        {
+            FMOD.Studio.EventInstance instance = SoundManager.Instance.CreateInstance(m_dragonBreathShotEvent, gameObject);
+            SoundManager.Instance.StartOneShot(instance);
+        }
+        catch (FMODUnity.EventNotFoundException exception)
+        {
+            Debug.LogWarning(
+                $"[ChungSolDragonBreathSkill] 용숨결탄 FMOD 이벤트를 찾지 못했습니다: {exception.Message}",
+                this);
+        }
     }
 
     private DragonBreathEffect ResolveEffectInstance()

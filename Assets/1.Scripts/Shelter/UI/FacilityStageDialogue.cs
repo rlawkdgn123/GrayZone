@@ -170,7 +170,7 @@ public sealed class FacilityStageDialogue : MonoBehaviour
         StopReveal();
         SetRootActive(true);
         m_text.gameObject.SetActive(true);
-        m_text.text = line;
+        GameplayTextLocalization.SetText(m_text, line);
 
         if (m_charactersPerSecond <= 0f || !isActiveAndEnabled)
         {
@@ -184,18 +184,7 @@ public sealed class FacilityStageDialogue : MonoBehaviour
 
     private IEnumerator Reveal()
     {
-        // 비활성 상태에서는 textInfo 갱신이 안 되므로 활성화 후 글자 수 계산
-        m_text.ForceMeshUpdate();
-        int characterCount = m_text.textInfo.characterCount;
-        float visibleCharacterCount = 0f;
-
-        while (m_text.maxVisibleCharacters < characterCount)
-        {
-            visibleCharacterCount += m_charactersPerSecond * Time.unscaledDeltaTime;
-            m_text.maxVisibleCharacters = Mathf.Min(characterCount, Mathf.FloorToInt(visibleCharacterCount));
-            yield return null;
-        }
-
+        yield return GameplayTextLocalization.RevealLine(m_text, m_charactersPerSecond, true);
         m_revealRoutine = null;
     }
 

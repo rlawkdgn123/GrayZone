@@ -197,8 +197,12 @@ public class SquadMemberController : MonoBehaviour
     }
 
     /// <summary>현재 직접 조작 중인 멤버에게 길을 양보할 수 있는 AI 상태인지 여부입니다.</summary>
+    /// <remarks>
+    /// 상호작용 잠금은 자동 구조 홀드에서도 사용됩니다. 플레이어 통행이 구조보다 우선하므로 여기서는
+    /// 잠금 여부로 막지 않고, 실제 양보를 시작할 때 <see cref="SquadAIController"/>가 구조를 안전하게 취소합니다.
+    /// </remarks>
     public bool CanYieldToPlayer =>
-        IsAiSquadMember && m_isAlive && !m_isDown && !m_isInteractionLocked &&
+        IsAiSquadMember && m_isAlive && !m_isDown &&
         m_squadAIController != null && m_squadAIController.isActiveAndEnabled &&
         m_squadAIController.CanYieldToPlayer;
 

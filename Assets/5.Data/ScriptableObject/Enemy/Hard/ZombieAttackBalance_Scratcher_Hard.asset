@@ -17,13 +17,13 @@ MonoBehaviour:
   m_headshotDamageMultiplier: 2
   m_combo:
   - m_stateName: Attack_Combo1
-    m_damage: 1
+    m_damage: 2
     m_staggerPower: 1
     m_knockbackImpulse: 0
   - m_stateName: Attack_Combo2
-    m_damage: 1
+    m_damage: 2
     m_staggerPower: 2
     m_knockbackImpulse: 0
-  m_fallbackDamage: 1
+  m_fallbackDamage: 2
   m_fallbackStaggerPower: 1
   m_fallbackKnockbackImpulse: 0

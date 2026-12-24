@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eee4014cc32c4007b6a34460d9dccf5f, type: 3}
+  m_Name: ConcreteSurfaceFeedback
+  m_EditorClassIdentifier: Assembly-CSharp::SurfaceFeedbackSO
+  m_surfaceId: Concrete
+  m_materialTypes:
+  - 10
+  - 90
+  m_impactEffectPrefab: {fileID: 9100000000000000011, guid: 34cb825415d1cc54f8cf474c0b27a58d, type: 3}
+  m_impactEffectLifetime: 5
+  m_impactSounds: []
+  m_decalPrefab: {fileID: 3304277540731227307, guid: 30f47b219517b5242ba66be3ae6285dd, type: 3}
+  m_decalLifetime: 20

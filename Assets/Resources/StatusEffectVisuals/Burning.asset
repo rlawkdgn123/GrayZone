@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c6a79edfe6adb74db91a3950ead6b38, type: 3}
   m_Name: Burning
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisualSO
-  m_prefab: {fileID: 3444952150555189182, guid: a012cd396f28a3143a977fad75fec1db, type: 3}
+  m_prefab: {fileID: 100001, guid: 2d45e47f7fd3431dbc57b82ff02654a8, type: 3}
   m_localPosition: {x: 0, y: 0, z: 0}
   m_localEulerAngles: {x: 0, y: 0, z: 0}
   m_localScaleMultiplier: {x: 1, y: 1, z: 1}

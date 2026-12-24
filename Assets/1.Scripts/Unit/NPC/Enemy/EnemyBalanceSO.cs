@@ -42,11 +42,18 @@ public sealed class EnemyBalanceSO : ScriptableObject, IBalanceTableData
     [SerializeField] private float m_rotationSpeed = 200f;
 
     [Header("Idle Variation")]
-    [Tooltip("대기 동작 혼합 비율의 최솟값입니다. 개체마다 이 범위에서 한 번 뽑아 고정합니다.")]
+    [Tooltip("대기 동작 선택값의 최솟값입니다.")]
     [SerializeField] private float m_idleTypeMin = 0f;
 
-    [Tooltip("대기 동작 혼합 비율의 최댓값입니다. 최솟값과 같으면 모든 개체가 같은 대기 동작을 씁니다.")]
+    [Tooltip("대기 동작 선택값의 최댓값입니다. 최솟값과 같으면 모든 개체가 같은 대기 동작을 씁니다.")]
     [SerializeField] private float m_idleTypeMax = 1f;
+
+    [Tooltip("Idle 블렌드 트리에 등록된 대기 동작 수입니다. 2개 이상이면 혼합값이 아니라 각 동작의 임계값을 정확히 선택합니다.")]
+    [Min(1)]
+    [SerializeField] private int m_idleVariantCount = 1;
+
+    [Tooltip("활성화하면 대기 동작 한 사이클이 끝날 때 직전 동작을 제외하고 다음 대기 동작을 다시 추첨합니다.")]
+    [SerializeField] private bool m_cycleIdleVariants;
 
     [Header("Detection")]
     [Tooltip("시야 판정을 다시 수행하는 주기(초)입니다. 최소값은 0.01초입니다.")]
@@ -183,12 +190,18 @@ public sealed class EnemyBalanceSO : ScriptableObject, IBalanceTableData
     /// <summary>대상을 교체하는 데 필요한 경로 거리 차이(m)입니다.</summary>
     public float TargetSwitchPathDistanceDelta => Mathf.Max(0f, m_targetSwitchPathDistanceDelta);
 
-    /// <summary>대기 동작 혼합 비율의 최솟값입니다.</summary>
+    /// <summary>대기 동작 선택값의 최솟값입니다.</summary>
     public float IdleTypeMin => Mathf.Min(m_idleTypeMin, m_idleTypeMax);
 
-    /// <summary>대기 동작 혼합 비율의 최댓값입니다.</summary>
+    /// <summary>대기 동작 선택값의 최댓값입니다.</summary>
     /// <remarks>뒤집혀 적혀 있으면 둘을 바꿔 읽습니다. 뒤집힌 범위로는 값이 나오지 않기 때문입니다.</remarks>
     public float IdleTypeMax => Mathf.Max(m_idleTypeMin, m_idleTypeMax);
+
+    /// <summary>Idle 블렌드 트리에 등록된 대기 동작 수입니다.</summary>
+    public int IdleVariantCount => Mathf.Max(1, m_idleVariantCount);
+
+    /// <summary>대기 동작 한 사이클마다 다음 동작을 다시 추첨하는지 여부입니다.</summary>
+    public bool CycleIdleVariants => m_cycleIdleVariants && IdleVariantCount > 1;
 
     /// <summary>소음의 도달 거리에 곱하는 청각 배수입니다.</summary>
     public float NoiseHearingMultiplier => Mathf.Max(0f, m_noiseHearingMultiplier);

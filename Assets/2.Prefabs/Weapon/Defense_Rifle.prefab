@@ -5869,7 +5869,7 @@ MonoBehaviour:
   m_headshotDamageMultiplier: 2
   m_hitscanRange: 100
   m_knockbackImpulse: 0
-  m_stoppingPower: 0.5
+  m_stoppingPower: 0
   m_hitscanLayerMask:
     serializedVersion: 2
     m_Bits: 4294942207

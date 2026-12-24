@@ -15,6 +15,8 @@ using UnityEngine.Rendering;
 /// </remarks>
 public sealed class FocusOutlineRenderer
 {
+    private static readonly int VfxLayer = LayerMask.NameToLayer("VFX");
+
     private readonly struct MeshEntry
     {
         public readonly MeshFilter Filter;
@@ -92,6 +94,12 @@ public sealed class FocusOutlineRenderer
 
         foreach (MeshFilter filter in target.GetComponentsInChildren<MeshFilter>(true))
         {
+            // 목표 오브젝트 아래에 함께 배치된 파티클·바닥 이펙트는 목표 메시가 아니므로 외곽선에서 제외합니다.
+            if (filter.gameObject.layer == VfxLayer)
+            {
+                continue;
+            }
+
             Renderer renderer = filter.GetComponent<MeshRenderer>();
             if (renderer != null)
             {

@@ -294,7 +294,10 @@ public sealed class NpcSpeechBubble : MonoBehaviour
 
             yield return ShowLine(NextLine());
 
+            // Leave time to read the last words even when typing uses the whole interval.
             float hideAt = startTime + visibleTime;
+            if (GameplayTextLocalization.Language == SettingsLanguage.English)
+                hideAt = Mathf.Max(hideAt, Time.time + Mathf.Min(1.5f, visibleTime));
             while (Time.time < hideAt)
             {
                 yield return null;
@@ -314,26 +317,11 @@ public sealed class NpcSpeechBubble : MonoBehaviour
     {
         // 비활성 상태에서는 textInfo 갱신이 안 되므로 먼저 활성화
         SetBubbleVisible(true, 0f);
-        m_text.text = line;
+        // The bubble's ContentSizeFitter follows the line breaks at the authored type size.
+        GameplayTextLocalization.SetText(m_text, line, fitToBounds: false);
         m_text.maxVisibleCharacters = 0;
-        m_text.ForceMeshUpdate();
-        int totalCharacters = m_text.textInfo.characterCount;
-
         yield return Fade(0f, 1f);
-
-        if (m_charactersPerSecond <= 0f)
-        {
-            m_text.maxVisibleCharacters = totalCharacters;
-            yield break;
-        }
-
-        float elapsed = 0f;
-        while (m_text.maxVisibleCharacters < totalCharacters)
-        {
-            elapsed += Time.deltaTime;
-            m_text.maxVisibleCharacters = Mathf.Min(totalCharacters, Mathf.FloorToInt(elapsed * m_charactersPerSecond));
-            yield return null;
-        }
+        yield return GameplayTextLocalization.RevealLine(m_text, m_charactersPerSecond, false);
     }
 
     private string NextLine()

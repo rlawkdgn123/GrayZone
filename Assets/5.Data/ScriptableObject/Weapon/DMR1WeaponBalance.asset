@@ -15,7 +15,7 @@ MonoBehaviour:
   Gun_m_pelletCount: 1
   Gun_m_maxBullet: 20
   Gun_m_segmentAmmoGaugeByRound: 0
-  Gun_m_shootDelay: 0.15
+  Gun_m_shootDelay: 0.2
   Gun_m_fireMode: 1
   Gun_m_reloadTime: 1.3335
   Gun_m_reloadMode: 0

@@ -56,10 +56,21 @@ public class ChaseState : EnemyStateBase
             return;
         }
 
+        EnemyAttack attack = Controller.Attack;
+
         // 공격을 시작할 수 있으면 이동보다 공격이 우선입니다.
-        if (Controller.Attack != null && Controller.Attack.CanStartAttack(target))
+        if (attack != null && attack.CanStartAttack(target))
         {
             Controller.Combat.SetSubState(Controller.Combat.Attack);
+            return;
+        }
+
+        // 추격 중에는 NavMeshAgent가 실제 경로 방향으로 몸을 돌립니다. 공격 거리 안에 들어온 뒤에만
+        // 이동을 멈추고 대상을 향해 정렬해야 경로 곡선/회피 속도가 대각선 달리기 입력으로 변하지 않습니다.
+        if (attack != null && attack.IsWithinAttackStartRange(target))
+        {
+            Controller.StopMoving();
+            FaceTowards(target.transform.position);
             return;
         }
 
@@ -67,8 +78,6 @@ public class ChaseState : EnemyStateBase
         {
             Controller.MoveTo(destination);
         }
-
-        FaceTowards(target.transform.position);
     }
 
     /// <summary>추격 이동을 멈춥니다.</summary>
@@ -93,6 +102,5 @@ public class ChaseState : EnemyStateBase
         base.ResumeMovement();
     }
 
-    // 대상을 향한 회전은 EnemyStateBase.FaceTowards가 공격 준비와 함께 소유합니다.
-    // NavMeshAgent의 자동 회전만으로는 공격 시작 허용 방향각을 채우기까지 느려서 따로 돌려 줍니다.
+    // 경로 이동 중 회전은 NavMeshAgent, 공격 거리 안의 정렬은 EnemyStateBase.FaceTowards가 소유합니다.
 }

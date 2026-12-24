@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
@@ -30,6 +31,19 @@ public sealed class ShelterIntroCutscene : MonoBehaviour
 
     [Tooltip("선택 사항입니다. 스킵 안내 문구 등 스킵할 수 있을 때만 보여 줄 오브젝트입니다.")]
     [SerializeField] private GameObject m_skipHint;
+
+    [Serializable]
+    private struct SubtitleCue
+    {
+        public int firstFrame;
+        public int endFrame;
+        public string text;
+    }
+
+    [Header("English subtitles")]
+    [SerializeField] private GameObject m_subtitlePlate;
+    [SerializeField] private TMP_Text m_subtitleText;
+    [SerializeField] private SubtitleCue[] m_subtitles = Array.Empty<SubtitleCue>();
 
     [Header("Playback")]
     [Tooltip("재생하는 동안 Escape 일시정지 메뉴를 막습니다.")]
@@ -166,6 +180,7 @@ public sealed class ShelterIntroCutscene : MonoBehaviour
         float playStart = Time.unscaledTime;
         while (!m_finishRequested)
         {
+            UpdateEnglishSubtitle();
             bool canSkip = m_allowSkip && Time.unscaledTime - playStart >= m_skipAvailableAfter;
             SetSkipHintVisible(canSkip);
 
@@ -185,6 +200,31 @@ public sealed class ShelterIntroCutscene : MonoBehaviour
         Finish(invokeCallback: true);
     }
 
+    private void UpdateEnglishSubtitle()
+    {
+        if (m_subtitlePlate == null || m_subtitleText == null)
+            return;
+
+        string line = null;
+        if (GameplayTextLocalization.Language == SettingsLanguage.English)
+        {
+            long frame = m_videoPlayer.frame;
+            foreach (var cue in m_subtitles)
+            {
+                if (frame >= cue.firstFrame && frame < cue.endFrame)
+                {
+                    line = cue.text;
+                    break;
+                }
+            }
+        }
+
+        if (line != null && m_subtitleText.text != line)
+            m_subtitleText.text = line;
+        if (m_subtitlePlate.activeSelf != (line != null))
+            m_subtitlePlate.SetActive(line != null);
+    }
+
     private void Finish(bool invokeCallback)
     {
         if (m_playRoutine != null)
@@ -200,6 +240,8 @@ public sealed class ShelterIntroCutscene : MonoBehaviour
             m_videoPlayer.Stop();
         }
 
+        if (m_subtitlePlate != null)
+            m_subtitlePlate.SetActive(false);
         SetSkipHintVisible(false);
         SetVisible(false);
 

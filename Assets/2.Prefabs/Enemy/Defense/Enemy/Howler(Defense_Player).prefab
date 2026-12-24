@@ -353,6 +353,7 @@ GameObject:
   - component: {fileID: 6582405716747375709}
   - component: {fileID: 8215177168001985325}
   - component: {fileID: 1195138632843458803}
+  - component: {fileID: 5843812276944411166}
   m_Layer: 9
   m_Name: Howler(Defense_Player)
   m_TagString: Untagged
@@ -671,6 +672,22 @@ MonoBehaviour:
   m_candidateCheckInterval: 0.5
   m_rehowlCooldown: 2
   m_debugDrawHowlRadius: 1
+--- !u!114 &5843812276944411166
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644337924908843311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70e37dfa5720b4949848cc8059218a98, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisualPlacementOverride
+  m_entries:
+  - m_visual: {fileID: 11400000, guid: 19b76ec11d53da34d95147867c68a115, type: 2}
+    m_localPositionOffset: {x: 0, y: -0.1, z: 0}
+    m_localScaleMultiplier: {x: 1, y: 0.65, z: 1}
 --- !u!1 &3125193540401912713
 GameObject:
   m_ObjectHideFlags: 0
@@ -1492,7 +1509,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 0
   serializedVersion: 3
-  m_Radius: 0.27
+  m_Radius: 0.3375
   m_Center: {x: -0.00058703125, y: 0.07316369, z: 0.0019927472}
 --- !u!114 &7115925306315747473
 MonoBehaviour:

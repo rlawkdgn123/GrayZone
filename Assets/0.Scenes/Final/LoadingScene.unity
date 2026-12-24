@@ -239,11 +239,13 @@ MonoBehaviour:
   m_progressText: {fileID: 1477304640}
   m_loadingLabel: {fileID: 8969584143244295041}
   m_baseLabel: "\uAD6C\uC5ED \uC774\uB3D9 \uC911"
+  m_initializingLabel: "\uCD08\uAE30\uD654 \uC911"
   m_maxDotCount: 3
   m_dotStepInterval: 1
   m_fallbackSceneName: TitleScene
   m_minimumVisibleDuration: 0.5
   m_fillSpeed: 1.5
+  m_postActivationFrameCount: 2
 --- !u!4 &590859204
 Transform:
   m_ObjectHideFlags: 0

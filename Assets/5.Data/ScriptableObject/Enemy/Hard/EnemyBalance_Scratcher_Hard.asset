@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: EnemyBalance_Scratcher_Hard
   m_EditorClassIdentifier: Assembly-CSharp::EnemyBalanceSO
   m_enemyId: enemy.basic
-  m_maxHp: 19
+  m_maxHp: 25
   m_mass: 60
   m_wanderRadius: 8
   m_wanderInterval: 3
@@ -50,5 +50,5 @@ MonoBehaviour:
   m_attackDirectionLockTime: 0.25
   m_attackImpactTime: 0.45
   m_attackRecoveryDuration: 0.75
-  m_attackDamage: 1
+  m_attackDamage: 2
   m_attackMaxTargets: 1

@@ -64,6 +64,7 @@ public sealed class ChungSolShotgunAnimationDriver : MonoBehaviour
     private Animator m_animator;
     private AimController m_aimController;
     private ThirdPersonController m_controller;
+    private PlayerInputController m_input;
     private Gun m_boundGun;
     private float m_leftHandIkRestWeight = 1.0f;
     private float m_cycleStartTime;
@@ -78,6 +79,7 @@ public sealed class ChungSolShotgunAnimationDriver : MonoBehaviour
         m_animator = GetComponent<Animator>();
         m_aimController = GetComponent<AimController>();
         m_controller = GetComponent<ThirdPersonController>();
+        m_input = GetComponent<PlayerInputController>();
         ResolveLeftHandIk();
     }
 
@@ -187,6 +189,7 @@ public sealed class ChungSolShotgunAnimationDriver : MonoBehaviour
     private void OnShotFired(Gun.HitscanShotInfo _)
     {
         if (m_boundGun == null || m_boundGun.WeaponType != WeaponType.Shotgun
+            || (m_input != null && m_input.ThrowMode)
             || m_animator == null || m_animator.layerCount <= RecoilLayerIndex)
         {
             return;
@@ -224,7 +227,8 @@ public sealed class ChungSolShotgunAnimationDriver : MonoBehaviour
 
     private bool ShouldInterruptShotAnimation()
     {
-        if (m_boundGun == null || m_boundGun.WeaponType != WeaponType.Shotgun || m_boundGun.IsReloading)
+        if (m_boundGun == null || m_boundGun.WeaponType != WeaponType.Shotgun || m_boundGun.IsReloading
+            || (m_input != null && m_input.ThrowMode))
         {
             return true;
         }

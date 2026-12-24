@@ -69,6 +69,11 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     [Tooltip("일시정지 메뉴 항목 글자 오른쪽에 띄울 장식입니다. 타이틀 메뉴와 같은 Select_Point_R을 씁니다.")]
     [SerializeField] private Texture2D m_menuSelectionRightTexture;
 
+    [Header("Difficulty Selection")]
+    [SerializeField] private Texture2D m_difficultyBackground;
+    [SerializeField] private Texture2D m_normalDifficultyCard;
+    [SerializeField] private Texture2D m_hardDifficultyCard;
+
     [Header("Navigation")]
     [Tooltip("타이틀로 돌아가기 버튼이 불러올 Build Settings 씬 이름입니다.")]
     [SerializeField] private string m_titleSceneName = "TitleScene";
@@ -118,10 +123,12 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     private System.Action<bool> m_demoResetDecision;
     private bool m_demoResetPopupStandalone;
     private GameObject m_difficultyPopup;
-    private TextMeshProUGUI m_difficultyDescription;
     private System.Action<GameDifficulty> m_difficultyDecision;
     private bool m_difficultyPopupStandalone;
     private readonly List<Button> m_pauseButtons = new();
+    private SettingsMenuText m_menuText = new();
+    private TMP_Dropdown m_languageDropdown;
+    private SettingsLanguage m_languageBaseline;
     private MenuSelectionIndicator m_pauseSelectionIndicator;
     private TMP_Dropdown m_resolutionDropdown;
     private readonly List<DisplayOption> m_resolutionOptions = new();
@@ -228,6 +235,12 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             return;
         }
 
+        if (m_languageDropdown != null && m_languageDropdown.IsExpanded)
+        {
+            m_languageDropdown.Hide();
+            return;
+        }
+
         // 확인 팝업이 떠 있으면 ESC는 팝업의 뒤로가기(돌아가기)와 같습니다. 데모 초기화 팝업은 메뉴가 닫힌 채로도 뜹니다.
         if (IsDemoResetPopupOpen)
         {
@@ -325,6 +338,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     public void OpenPauseMenu()
     {
         EnsureViewBuilt();
+        SyncLanguage();
         if (m_pausePage == null || m_settingsPage == null)
         {
             Debug.LogError("[GameplayPauseMenu] 런타임 UI를 생성하지 못해 메뉴를 열지 않습니다.", this);
@@ -380,12 +394,14 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         EnsureViewBuilt();
         GameSettingManager settingManager = GameSettingManager.Instance;
         m_settingsBaseline = settingManager != null ? settingManager.CreateSnapshot() : null;
+        m_languageBaseline = GameplayTextLocalization.Language;
         m_crosshairBaseline = settingManager != null ? settingManager.GetCrosshairSettings() : null;
         m_displayBaseline = Screen.mainWindowDisplayInfo;
         m_hasDisplayBaseline = true;
         SyncCombatGeneralSettings(settingManager, true);
         SyncAudioSettings(settingManager);
         SyncDemoResetToggle(settingManager);
+        SyncLanguage();
         RefreshVideoControls();
 
         // 메뉴는 Awake에서 만들어져 저장값을 읽기 전일 수 있으므로 열 때마다 지금 적용된 값을 다시 읽습니다.
@@ -444,7 +460,9 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         if (m_settingsBaseline == null || settingManager == null)
         {
             RevertCombatGeneralSettings();
-            Debug.LogWarning("[GameplayPauseMenu] 되돌릴 설정 스냅샷이 없습니다.", this);
+            GameplayTextLocalization.ApplyLanguage(m_languageBaseline);
+            SyncLanguage();
+            RefreshVideoControls();
             return;
         }
 
@@ -452,6 +470,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         SyncCombatGeneralSettings(settingManager, true);
         SyncAudioSettings(settingManager);
         SyncDemoResetToggle(settingManager);
+        SyncLanguage();
         RefreshVideoControls();
 
         // 모니터를 옮겼으면 기준 모니터로 다시 옮깁니다. 해상도는 위에서 기준값으로 되돌렸습니다.
@@ -467,7 +486,11 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         GameSettingManager settingManager = GameSettingManager.Instance;
         if (settingManager == null)
         {
-            Debug.LogWarning("[GameplayPauseMenu] GameSettingManager를 찾지 못해 설정을 저장할 수 없습니다.", this);
+            if (SceneTransitionController.IsEnglishBackupScene(gameObject.scene) && GameplayTextLocalization.SaveStandaloneLanguage())
+            {
+                m_languageBaseline = GameplayTextLocalization.Language;
+                SyncLanguage();
+            }
             return;
         }
 
@@ -479,6 +502,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         if (settingManager.SaveSettings())
         {
             m_settingsBaseline = settingManager.CreateSnapshot();
+            m_languageBaseline = GameplayTextLocalization.Language;
             m_crosshairBaseline = settingManager.GetCrosshairSettings();
             m_displayBaseline = Screen.mainWindowDisplayInfo;
             m_hasDisplayBaseline = true;
@@ -669,6 +693,11 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     {
         m_settingsPage.SetActive(false);
         m_pausePage.SetActive(true);
+        // 비활성 페이지에서 처음 만든 TMP 라벨은 실제 폰트 크기보다 작게 측정될 수 있습니다.
+        foreach (Button button in m_pauseButtons)
+        {
+            ResizePauseButton(button, button.GetComponentInChildren<TextMeshProUGUI>());
+        }
         ResetPauseSelection();
 
         // 타이틀처럼 미리 고른 항목 없이 엽니다. 설정 화면 탭 같은 이전 선택이 남아 있으면 비웁니다.
@@ -725,6 +754,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         GetOrAddComponent<GraphicRaycaster>(gameObject);
 
         m_viewRoot = CreateStretchObject("RuntimeView", transform);
+        m_viewRoot.SetActive(false);
         BuildPausePage();
         BuildSettingsPage();
         BuildDemoResetPopup();
@@ -767,7 +797,6 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_demoResetDecision = null;
         m_demoResetPopupStandalone = false;
         m_difficultyPopup = null;
-        m_difficultyDescription = null;
         m_difficultyDecision = null;
         m_difficultyPopupStandalone = false;
         m_tabBackgrounds.Clear();
@@ -791,6 +820,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_cameraKickToggle = null;
         m_aimToggleToggle = null;
         m_demoResetToggle = null;
+        m_menuText = new SettingsMenuText();
 
         ResolveFonts();
         if (m_theme == null)
@@ -861,23 +891,28 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
 
         TextMeshProUGUI text = button.GetComponentInChildren<TextMeshProUGUI>(true);
         text.font = m_regularFont;
-        text.ForceMeshUpdate();
-        float textWidth = Mathf.Ceil(text.preferredWidth);
-
         RectTransform labelRect = text.rectTransform;
         labelRect.anchorMin = new Vector2(0.5f, 0f);
         labelRect.anchorMax = new Vector2(0.5f, 1f);
         labelRect.pivot = new Vector2(0.5f, 0.5f);
         labelRect.anchoredPosition = Vector2.zero;
-        labelRect.sizeDelta = new Vector2(textWidth, 0f);
-
-        float width = textWidth + (PauseButtonHitPadding * 2f);
         RectTransform rect = (RectTransform)button.transform;
-        rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
-        rect.anchoredPosition = new Vector2((ReferenceWidth - width) * 0.5f, rect.anchoredPosition.y);
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, rect.anchoredPosition.y);
 
         m_pauseButtons.Add(button);
         return button;
+    }
+
+    private static void ResizePauseButton(Button button, TextMeshProUGUI text)
+    {
+        text.ForceMeshUpdate();
+        float textWidth = Mathf.Ceil(text.GetPreferredValues(text.text).x);
+        text.rectTransform.sizeDelta = new Vector2(textWidth, 0f);
+        ((RectTransform)button.transform).SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal,
+            textWidth + (PauseButtonHitPadding * 2f));
     }
 
     private void BuildSettingsPage()
@@ -889,7 +924,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         ApplySprite(background, m_theme != null ? m_theme.pageBackground : null);
         background.raycastTarget = true;
 
-        CreateFigmaText("Settings Title", m_settingsPage.transform, 134f, 29f, 68f, 35f, "설정", 35f, TextAlignmentOptions.Center);
+        CreateFigmaText("Settings Title", m_settingsPage.transform, 63f, 29f, 210f, 35f, "설정", 35f, TextAlignmentOptions.Center);
 
         // 탭은 이 목록 순서대로 왼쪽부터 놓입니다. 탭을 빼면 뒤 탭이 앞으로 당겨집니다.
         var tabs = new List<(string Label, System.Action<Transform> BuildPage)>
@@ -977,17 +1012,20 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         SelectSettingsTab(0);
     }
 
-    /// <summary>기타 탭입니다. 데모용 초기화 토글과 모든 설정을 처음 값으로 되돌리는 버튼을 둡니다.</summary>
+    /// <summary>기타 탭의 초기화 옵션과 언어 선택을 만듭니다.</summary>
     private void BuildEtcSettingsPage(Transform parent)
     {
+        bool hasLanguageOption = SceneTransitionController.IsEnglishBackupScene(gameObject.scene);
         CreateSectionTitle(parent, 371f, 167f, "기타");
 
         // 전투 일반 탭의 토글 줄과 같은 모양입니다. 값은 다른 설정처럼 바로 바뀌고 '변경사항 저장'으로 파일에 남습니다.
         m_demoResetToggle = CreateToggle("Demo Reset Toggle", parent, 394f, 248f, "데모용 초기화");
         m_demoResetToggle.onValueChanged.AddListener(OnDemoResetChanged);
-        float demoHelpLeft = 394f + ((RectTransform)m_demoResetToggle.transform).sizeDelta.x + 33f;
-        CreateHelpText("Demo Reset Help", parent, demoHelpLeft, 280f,
-            "켜면 '타이틀로 돌아가기'를 할 때마다 설정과 진행을 처음 켠 상태로 되돌립니다. 시연용입니다.");
+        // 체크박스 오른쪽 라벨의 시작점에 맞춰 설명을 바로 아래에 둡니다.
+        TextMeshProUGUI demoResetHelp = CreateFigmaText("Demo Reset Help", parent, 445f, 305f, 1037f, 40f,
+            "타이틀로 돌아갈 때 비디오 설정을 유지하고 설정과 진행을 초기화합니다. 시연용입니다.",
+            15f, TextAlignmentOptions.TopLeft);
+        demoResetHelp.textWrappingMode = TextWrappingModes.Normal;
 
         // 하단 '변경사항 저장' 버튼과 같은 크기·모양의 버튼 셋을 한 줄로 둡니다. 누르면 같은 확인 팝업이 문구만 바꿔 뜹니다.
         CreateResetButton(parent, "Reset Settings", 393f, "설정 초기화",
@@ -998,11 +1036,67 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             "모든 설정과 저장내역을 초기화하시겠습니까?", ResetEverything);
 
         CreateHelpText("Reset Settings Help", parent, 393f, 451f,
-            "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 데모용 초기화 값은 유지됩니다.");
+            hasLanguageOption
+                ? "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 언어와 데모용 초기화 값은 유지됩니다."
+                : "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 데모용 초기화 값은 유지됩니다.");
         CreateHelpText("Reset Saves Help", parent, 393f, 486f,
             "저장 초기화: 게임 저장 내역(자동 저장 포함)을 지워 처음 게임을 시작하는 상태로 만듭니다. 설정은 그대로입니다.");
         CreateHelpText("Reset Everything Help", parent, 393f, 521f,
             "전체 초기화: 설정 초기화와 저장 초기화를 함께 진행합니다.");
+
+        if (!hasLanguageOption)
+            return;
+
+        CreateSectionTitle(parent, 371f, 599f, "언어");
+        m_languageDropdown = CreateDropdown("Language Dropdown", parent, 393f, 653f, true);
+        m_languageDropdown.ClearOptions();
+        m_languageDropdown.AddOptions(new List<string> { "한국어", "English" });
+        SyncLanguage();
+        m_languageDropdown.onValueChanged.AddListener(index => SelectLanguage((SettingsLanguage)index));
+    }
+
+    private void SelectLanguage(SettingsLanguage language)
+    {
+        GameSettingManager settingManager = GameSettingManager.Instance;
+        if (GameplayTextLocalization.Language == language)
+        {
+            return;
+        }
+
+        if (settingManager != null)
+        {
+            settingManager.SetLanguage(language);
+        }
+        else
+        {
+            GameplayTextLocalization.ApplyLanguage(language);
+        }
+
+        SyncLanguage();
+        RefreshVideoControls();
+    }
+
+    private void SyncLanguage()
+    {
+        SettingsLanguage language = GameplayTextLocalization.Language;
+        if (m_languageDropdown != null)
+        {
+            m_languageDropdown.SetValueWithoutNotify((int)language);
+        }
+
+        if (!m_menuText.SetLanguage(language))
+        {
+            return;
+        }
+
+        for (int i = 0; i < s_screenModes.Length; i++)
+        {
+            m_screenModeDropdown.options[i].text = m_menuText.Translate(s_screenModes[i].label);
+        }
+        m_screenModeDropdown.RefreshShownValue();
+        m_frameLimitDropdown.options[FrameLimitCustomIndex].text = m_menuText.Translate("사용자 지정");
+        m_frameLimitDropdown.options[FrameLimitUnlimitedIndex].text = m_menuText.Translate("제한 없음");
+        m_frameLimitDropdown.RefreshShownValue();
     }
 
     /// <summary>기타 탭의 초기화 버튼입니다. 누르면 <paramref name="confirmMessage"/>로 확인 팝업을 띄우고, 초기화를 고르면 <paramref name="action"/>을 실행합니다.</summary>
@@ -1031,7 +1125,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             return;
         }
 
-        m_resetPopupMessage.text = message;
+        m_resetPopupMessage.text = m_menuText.Translate(message);
         m_pendingResetAction = action;
         m_resetPopup.SetActive(true);
         m_resetPopup.transform.SetAsLastSibling();
@@ -1108,12 +1202,14 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
 
         CrosshairSettingsService.Instance?.ReapplyFromSettings();
         m_settingsBaseline = settingManager.CreateSnapshot();
+        m_languageBaseline = GameplayTextLocalization.Language;
         m_crosshairBaseline = settingManager.GetCrosshairSettings();
         m_displayBaseline = Screen.mainWindowDisplayInfo;
         m_hasDisplayBaseline = true;
         SyncCombatGeneralSettings(settingManager, true);
         SyncAudioSettings(settingManager);
         SyncDemoResetToggle(settingManager);
+        SyncLanguage();
         RefreshVideoControls();
         m_crosshairSettingsPanel?.RevertToCommittedValues();
         m_throwableCrosshairSettingsPanel?.RevertToCommittedValues();
@@ -1183,6 +1279,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     public void ShowDemoResetConfirm(System.Action<bool> onDecide)
     {
         EnsureViewBuilt();
+        SyncLanguage();
         m_demoResetDecision = onDecide;
         m_demoResetPopupStandalone = !m_isOpen;
         if (m_demoResetPopupStandalone)
@@ -1217,50 +1314,46 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     }
 
     /// <summary>
-    /// 타이틀에서 새 게임을 누르면 띄우는 난이도 선택 팝업입니다. 저장 확인 팝업과 같은 모양입니다.
+    /// 타이틀에서 새 게임을 누르면 띄우는 난이도 카드입니다.
     /// </summary>
     /// <remarks>
-    /// 중간·어려움은 고른 난이도로 새 게임을 시작합니다. 오른쪽 위 돌아가기와 ESC는 팝업만 닫습니다.
-    /// 버튼에 마우스를 올리면(또는 선택하면) 제목과 버튼 사이에 그 난이도 설명이 뜹니다. 설정 화면 밖에서 뜨도록 화면 루트 바로 아래에 둡니다.
+    /// 보통·어려움은 고른 난이도로 새 게임을 시작합니다. 돌아가기와 ESC는 팝업만 닫습니다.
+    /// 설정 화면 밖에서도 열 수 있도록 화면 루트 바로 아래에 둡니다.
     /// </remarks>
     private void BuildDifficultyPopup()
     {
-        m_difficultyPopup = CreateConfirmPopup(
-            m_viewRoot.transform,
-            "Difficulty Popup",
-            "난이도를 선택하세요",
-            out Button[] buttons,
-            ("Normal Button", GameDifficultyBalance.DisplayName(GameDifficulty.Normal), () => DecideDifficulty(GameDifficulty.Normal)),
-            ("Hard Button", GameDifficultyBalance.DisplayName(GameDifficulty.Hard), () => DecideDifficulty(GameDifficulty.Hard)));
+        m_difficultyPopup = CreateStretchObject("Difficulty Selection", m_viewRoot.transform);
+        if (m_difficultyBackground != null)
+        {
+            RawImage background = m_difficultyPopup.AddComponent<RawImage>();
+            background.texture = m_difficultyBackground;
+        }
+        else
+        {
+            CreateStretchImage("Dim Background", m_difficultyPopup.transform, new Color(0f, 0f, 0f, 0.85f));
+        }
 
-        // 제목(32pt)의 3분의 2 크기입니다. 어려움 설명은 한 줄에 다 들어가지 않아 두 줄까지 받도록 높이를 둡니다.
-        m_difficultyDescription = CreateFigmaText(
-            "Difficulty Description",
-            m_difficultyPopup.transform,
-            PopupLeft + 30f,
-            450f,
-            PopupWidth - 60f,
-            80f,
-            string.Empty,
-            DifficultyDescriptionFontSize,
-            TextAlignmentOptions.Center);
-        m_difficultyDescription.textWrappingMode = TextWrappingModes.Normal;
+        Image headingAccent = CreateTopLeftImage("Heading Accent", m_difficultyPopup.transform,
+            new Vector2(92f, -80f), new Vector2(8f, 94f), new Color32(255, 196, 0, 255));
+        headingAccent.raycastTarget = false;
+        TextMeshProUGUI heading = CreateFigmaText("Difficulty Heading", m_difficultyPopup.transform,
+            130f, 74f, 1000f, 106f, "난이도 선택", 88f, TextAlignmentOptions.MidlineLeft);
+        heading.font = m_boldFont != null ? m_boldFont : m_regularFont;
+        CreateDifficultyCard(GameDifficulty.Normal, m_normalDifficultyCard, 518f);
+        CreateDifficultyCard(GameDifficulty.Hard, m_hardDifficultyCard, 1022f);
+        m_difficultyPopup.SetActive(false);
 
-        AddDifficultyHover(buttons[0], GameDifficulty.Normal);
-        AddDifficultyHover(buttons[1], GameDifficulty.Hard);
-
-        // 아래 버튼 줄은 난이도만 두고, 돌아가기는 화면 오른쪽 위에 둡니다. ESC와 같습니다.
-        // 셸터 의료·제조 UI의 '돌아가기'(MedicalUI/cancel)와 같은 자리·모양입니다: 배경 없는 흰 글자 36pt 굵은 글꼴, 오른쪽에 Arrow_mark.
         Button backButton = CreateButton(
             "Back Button",
             m_difficultyPopup.transform,
-            new Vector2(1496f, -112f),
-            new Vector2(400f, 40f),
+            new Vector2(1598f, -949f),
+            new Vector2(218f, 52f),
             "돌아가기",
-            36f,
+            40f,
             Color.clear);
         TextMeshProUGUI backLabel = backButton.GetComponentInChildren<TextMeshProUGUI>();
         backLabel.color = Color.white;
+        backLabel.alignment = TextAlignmentOptions.MidlineLeft;
         backLabel.font = m_boldFont != null ? m_boldFont : m_regularFont;
         backButton.targetGraphic = backLabel;
         backButton.onClick.AddListener(CancelDifficultyPopup);
@@ -1268,27 +1361,83 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         Image backArrow = CreateTopLeftImage(
             "Back Arrow",
             backButton.transform,
-            new Vector2(200f + 83.6f - 15f, -(20f - 1f - 16f)),
-            new Vector2(30f, 32f),
+            new Vector2(174f, -5f),
+            new Vector2(44f, 42f),
             Color.white);
         ApplySprite(backArrow, m_theme != null ? m_theme.backIcon : null);
         backArrow.raycastTarget = false;
     }
 
-    private const float DifficultyDescriptionFontSize = 32f * 2f / 3f;
-
-    private void AddDifficultyHover(Button button, GameDifficulty difficulty)
+    private void CreateDifficultyCard(GameDifficulty difficulty, Texture2D texture, float left)
     {
-        AddEventTrigger(button, EventTriggerType.PointerEnter, _ => ShowDifficultyDescription(difficulty));
-        AddEventTrigger(button, EventTriggerType.Select, _ => ShowDifficultyDescription(difficulty));
-        AddEventTrigger(button, EventTriggerType.PointerExit, _ => m_difficultyDescription.text = string.Empty);
+        bool useTextLayers = texture == null || SceneTransitionController.IsEnglishBackupScene(gameObject.scene);
+        Vector2 size = new(380f, 538f);
+        GameObject card = CreateTopLeftObject($"{difficulty} Card", m_difficultyPopup.transform, new Vector2(left, -295f), size);
+        if (texture != null)
+        {
+            RawImage artwork = card.AddComponent<RawImage>();
+            artwork.texture = texture;
+            artwork.raycastTarget = false;
+
+            if (useTextLayers)
+            {
+                // 원본 500x707 카드의 글자 영역만 같은 텍스처의 단색 바탕으로 덮습니다.
+                CoverDifficultyArtworkText(card.transform, texture, size, new Rect(125f, 48f, 250f, 91f), "Title");
+                CoverDifficultyArtworkText(card.transform, texture, size, new Rect(20f, 530f, 460f, 103f), "Description");
+            }
+        }
+        else
+        {
+            CreateStretchImage("Card Background", card.transform, new Color32(30, 30, 30, 255)).raycastTarget = false;
+        }
+
+        if (useTextLayers)
+            CreateDifficultyCardLabels(card.transform, difficulty);
+
+        // 한 장의 강조 레이어를 사용해 바탕, 덮개, 글자가 함께 강조되도록 합니다.
+        Image highlight = CreateStretchImage("Card Highlight", card.transform, new Color32(255, 224, 156, 255));
+        highlight.rectTransform.offsetMin = new Vector2(4f, 4f);
+        highlight.rectTransform.offsetMax = new Vector2(-4f, -4f);
+
+        Button button = card.AddComponent<Button>();
+        button.targetGraphic = highlight;
+        ColorBlock colors = button.colors;
+        colors.normalColor = Color.clear;
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.09f);
+        colors.selectedColor = colors.highlightedColor;
+        colors.pressedColor = new Color(1f, 1f, 1f, 0.16f);
+        colors.disabledColor = new Color(0f, 0f, 0f, 0.35f);
+        button.colors = colors;
+        button.onClick.AddListener(() => DecideDifficulty(difficulty));
     }
 
-    private void ShowDifficultyDescription(GameDifficulty difficulty)
+    private void CreateDifficultyCardLabels(Transform card, GameDifficulty difficulty)
     {
-        m_difficultyDescription.text = difficulty == GameDifficulty.Hard
-            ? "보다 적들이 더 많고 강해집니다. TPS가 비교적 익숙한 사람에게 추천합니다."
-            : "지스타에 맞춘 누구나 즐길 수 있는 난이도입니다.";
+        bool hard = difficulty == GameDifficulty.Hard;
+        TextMeshProUGUI title = CreateFigmaText("Card Title", card, 15f, 33f, 350f, 75f,
+            hard ? "어려움" : "보통", 60f, TextAlignmentOptions.Center);
+        title.font = m_boldFont != null ? m_boldFont : m_regularFont;
+        title.color = hard ? new Color32(243, 2, 6, 255) : new Color32(255, 196, 0, 255);
+
+        string description = hard
+            ? "한층 까다로운 도전으로\n실력을 시험할 수 있습니다."
+            : "적당한 긴장감 속에서\n도전을 즐길 수 있습니다.";
+        TextMeshProUGUI descriptionText = CreateFigmaText("Card Description", card, 14f, 400f, 352f, 85f,
+            description, 27f, TextAlignmentOptions.Center);
+        descriptionText.font = m_boldFont != null ? m_boldFont : m_regularFont;
+        descriptionText.color = new Color32(252, 239, 221, 255);
+    }
+
+    private static void CoverDifficultyArtworkText(Transform parent, Texture2D texture, Vector2 cardSize, Rect source, string name)
+    {
+        Vector2 scale = new(cardSize.x / 500f, cardSize.y / 707f);
+        GameObject cover = CreateTopLeftObject($"{name} Artwork Cover", parent,
+            Vector2.Scale(new Vector2(source.x, -source.y), scale), Vector2.Scale(source.size, scale));
+        RawImage image = cover.AddComponent<RawImage>();
+        image.texture = texture;
+        // 좌상단 모서리 안쪽의 글자 없는 배경 픽셀(원본 좌표 30, 35)만 샘플링합니다.
+        image.uvRect = new Rect(30.5f / 500f, 1f - (35.5f / 707f), 0f, 0f);
+        image.raycastTarget = false;
     }
 
     private bool IsDifficultyPopupOpen => m_difficultyPopup != null && m_difficultyPopup.activeSelf;
@@ -1300,6 +1449,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     public void ShowDifficultySelect(System.Action<GameDifficulty> onDecide)
     {
         EnsureViewBuilt();
+        SyncLanguage();
         m_difficultyDecision = onDecide;
         m_difficultyPopupStandalone = !m_isOpen;
         if (m_difficultyPopupStandalone)
@@ -1309,8 +1459,6 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             SetViewActive(true);
         }
 
-        // 설명은 마우스를 올린 버튼 것만 보입니다. 열 때 버튼을 미리 선택하면 올리지 않은 중간 설명이 먼저 떠서 선택하지 않습니다.
-        m_difficultyDescription.text = string.Empty;
         m_difficultyPopup.SetActive(true);
         m_difficultyPopup.transform.SetAsLastSibling();
         if (EventSystem.current != null)
@@ -1375,7 +1523,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             messageText,
             32f,
             TextAlignmentOptions.Center);
-        message.textWrappingMode = TextWrappingModes.NoWrap;
+        message.textWrappingMode = TextWrappingModes.Normal;
         message.overflowMode = TextOverflowModes.Overflow;
 
         buttons = new Button[buttonSpecs.Length];
@@ -1413,6 +1561,11 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     /// <remarks>조준선 편집은 바꿀 때마다 <see cref="GameSettingManager"/>로 넘어가므로 매니저 값과 기준값만 비교하면 됩니다.</remarks>
     private bool HasUnsavedChanges()
     {
+        if (m_languageBaseline != GameplayTextLocalization.Language)
+        {
+            return true;
+        }
+
         GameSettingManager settingManager = GameSettingManager.Instance;
         if (settingManager == null)
         {
@@ -1591,12 +1744,12 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     private void BuildVideoSettingsPage(Transform parent)
     {
         CreateSectionTitle(parent, 371f, 167f, "모니터");
-        m_monitorHelp = CreateHelpText("Monitor Help", parent, 546f, 190f, "모니터가 하나뿐이면 바꿀 수 없습니다.");
+        m_monitorHelp = CreateHelpText("Monitor Help", parent, 623f, 190f, "모니터가 하나뿐이면 바꿀 수 없습니다.");
         m_monitorDropdown = CreateDropdown("Monitor Dropdown", parent, 393f, 220f, true);
         m_monitorDropdown.onValueChanged.AddListener(OnMonitorChanged);
 
         CreateSectionTitle(parent, 371f, 333f, "해상도");
-        CreateHelpText("Resolution Help", parent, 546f, 356f, "주사율은 전체 화면에서만 그대로 적용됩니다.");
+        CreateHelpText("Resolution Help", parent, 623f, 356f, "주사율은 전체 화면에서만 그대로 적용됩니다.");
         m_resolutionDropdown = CreateDropdown("Resolution Dropdown", parent, 393f, 386f, true);
         m_resolutionDropdown.onValueChanged.AddListener(OnResolutionChanged);
 
@@ -1613,7 +1766,6 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_screenModeDropdown.onValueChanged.AddListener(OnScreenModeChanged);
 
         m_vSyncToggle = CreateToggle("VSync Toggle", parent, 394f, 628f, "수직 동기화");
-        m_vSyncToggle.onValueChanged.AddListener(OnVSyncChanged);
         m_frameLimitHelp = CreateHelpText("Frame Limit Help", parent, 639f, 660f, "수직 동기화가 켜져 있으면 모니터 주사율을 따릅니다.");
 
         // 슬라이더가 우선입니다. 슬라이더를 움직이면 드롭다운은 '사용자 지정'으로 바뀌고,
@@ -1628,8 +1780,6 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             MaxFrameLimit,
             true,
             out m_frameLimitValue);
-        m_frameLimitSlider.onValueChanged.AddListener(OnFrameLimitSliderChanged);
-
         // Figma에서 프레임 제한 칸은 회색(Drop_box_02) 바탕에 화살표가 없습니다.
         m_frameLimitDropdown = CreateDropdown("Frame Limit Dropdown", parent, 397f, 810f, false);
         List<string> frameLabels = new(s_frameLimitPresets.Length + 2);
@@ -1642,9 +1792,11 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         frameLabels.Add("제한 없음");
         m_frameLimitDropdown.ClearOptions();
         m_frameLimitDropdown.AddOptions(frameLabels);
-        m_frameLimitDropdown.onValueChanged.AddListener(OnFrameLimitDropdownChanged);
-
         RefreshVideoControls();
+
+        m_vSyncToggle.onValueChanged.AddListener(OnVSyncChanged);
+        m_frameLimitSlider.onValueChanged.AddListener(OnFrameLimitSliderChanged);
+        m_frameLimitDropdown.onValueChanged.AddListener(OnFrameLimitDropdownChanged);
     }
 
     /// <summary>
@@ -1854,7 +2006,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         for (int i = 0; i < m_resolutionOptions.Count; i++)
         {
             string label = m_resolutionOptions[i].Label;
-            labels.Add(i == 0 ? $"모니터 해상도 {label}" : label);
+            labels.Add(i == 0 ? $"{m_menuText.Translate("모니터 해상도")} {label}" : label);
         }
 
         m_isRefreshingVideo = true;
@@ -1907,7 +2059,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     {
         if (m_frameLimitValue != null)
         {
-            m_frameLimitValue.text = frameLimit > 0 ? $"{frameLimit} FPS" : "제한 없음";
+            m_frameLimitValue.text = frameLimit > 0 ? $"{frameLimit} FPS" : m_menuText.Translate("제한 없음");
         }
     }
 
@@ -2029,7 +2181,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         for (int i = 0; i < m_displays.Count; i++)
         {
             DisplayInfo info = m_displays[i];
-            string name = string.IsNullOrWhiteSpace(info.name) ? "모니터" : info.name;
+            string name = string.IsNullOrWhiteSpace(info.name) ? m_menuText.Translate("모니터") : info.name;
             labels.Add($"{i + 1}. {name} ({info.width} x {info.height})");
             if (info.Equals(current))
             {
@@ -2154,6 +2306,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_crosshairSettingsPanel = m_combatSubPages[1].AddComponent<CrosshairSettingsPanel>();
         m_crosshairSettingsPanel.SliderFactory = CreateHorizontalSlider;
         m_crosshairSettingsPanel.Theme = m_theme;
+        m_crosshairSettingsPanel.MenuText = m_menuText;
         m_crosshairSettingsPanel.Build(
             m_combatSubPages[1].transform as RectTransform,
             m_regularFont,
@@ -2162,6 +2315,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_throwableCrosshairSettingsPanel = m_combatSubPages[2].AddComponent<CrosshairSettingsPanel>();
         m_throwableCrosshairSettingsPanel.SliderFactory = CreateHorizontalSlider;
         m_throwableCrosshairSettingsPanel.Theme = m_theme;
+        m_throwableCrosshairSettingsPanel.MenuText = m_menuText;
         m_throwableCrosshairSettingsPanel.BuildSharedThrowable(
             m_combatSubPages[2].transform as RectTransform,
             m_regularFont,
@@ -2424,7 +2578,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     /// <summary>제목이나 체크박스 옆에 붙는 15px 안내 글자를 만듭니다.</summary>
     private TextMeshProUGUI CreateHelpText(string name, Transform parent, float left, float top, string value)
     {
-        return CreateFigmaText(name, parent, left, top, 600f, 15f, value, 15f, TextAlignmentOptions.Left);
+        return CreateFigmaText(name, parent, left, top, ReferenceWidth - left - 80f, 15f, value, 15f, TextAlignmentOptions.Left);
     }
 
     /// <summary>
@@ -2474,8 +2628,9 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             label,
             30f,
             TextAlignmentOptions.Left);
-        text.ForceMeshUpdate();
-        ((RectTransform)toggleObject.transform).sizeDelta = new Vector2(51f + Mathf.Ceil(text.preferredWidth), 48f);
+        float koreanWidth = text.GetPreferredValues(label).x;
+        float englishWidth = text.GetPreferredValues(SettingsMenuText.InEnglish(label)).x;
+        ((RectTransform)toggleObject.transform).sizeDelta = new Vector2(51f + Mathf.Ceil(Mathf.Max(koreanWidth, englishWidth)), 48f);
 
         toggle.targetGraphic = background;
         toggle.graphic = checkmark;
@@ -2655,23 +2810,6 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_pauseSelectionIndicator?.ResetSelection();
     }
 
-    private static void AddEventTrigger(
-        Button button,
-        EventTriggerType eventType,
-        UnityEngine.Events.UnityAction<BaseEventData> callback)
-    {
-        EventTrigger trigger = button.GetComponent<EventTrigger>();
-        if (trigger == null)
-        {
-            trigger = button.gameObject.AddComponent<EventTrigger>();
-        }
-
-        trigger.triggers ??= new List<EventTrigger.Entry>();
-        EventTrigger.Entry entry = new() { eventID = eventType, callback = new EventTrigger.TriggerEvent() };
-        entry.callback.AddListener(callback);
-        trigger.triggers.Add(entry);
-    }
-
     private TextMeshProUGUI CreateTopLeftText(
         string name,
         Transform parent,
@@ -2702,7 +2840,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         float fontSize,
         TextAlignmentOptions alignment)
     {
-        text.text = value;
+        m_menuText.Bind(text, value);
         text.font = m_regularFont;
         text.fontSize = fontSize;
         text.fontStyle = FontStyles.Normal;

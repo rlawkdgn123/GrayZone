@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
 
-public class SquadManager_TPZ : MonoBehaviour
+public class SquadManager_TPZ : MonoBehaviour, ISceneLoadingBarrier
 {
     [Header("Squad Members")]
     [SerializeField] private List<SquadMemberController_TPZ> squadMembers = new List<SquadMemberController_TPZ>();
@@ -23,6 +23,11 @@ public class SquadManager_TPZ : MonoBehaviour
     [SerializeField] private Key member1Key = Key.Digit1;
     [SerializeField] private Key member2Key = Key.Digit2;
     [SerializeField] private Key member3Key = Key.Digit3;
+
+    private bool m_hasInitialized;
+
+    /// <summary>스쿼드 조작·카메라 상태의 시작 동기화가 끝났는지 여부입니다.</summary>
+    public bool IsSceneLoadingComplete => !isActiveAndEnabled || m_hasInitialized;
 
     /// <summary>현재 PlayerSquadMember의 스쿼드 목록 인덱스입니다.</summary>
     public int PlayerSquadMemberIndex => playerSquadMemberIndex;
@@ -69,6 +74,8 @@ public class SquadManager_TPZ : MonoBehaviour
             if (squadMembers[i] == null) continue;
             squadMembers[i].ForceRefreshState();
         }
+
+        m_hasInitialized = true;
 
         UpdateCameraTarget();
     }

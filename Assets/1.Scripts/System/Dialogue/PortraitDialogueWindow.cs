@@ -62,7 +62,17 @@ public sealed class PortraitDialogueWindow : DialogueWindow
     [SerializeField] private float m_charactersPerSecond = 30.0f;
 
     private Coroutine m_typingRoutine;
+    private System.Action m_pendingLine;
     private Coroutine m_fadeRoutine;
+    private TMP_Text m_hintAction;
+    private TMP_Text m_hintKey;
+    private bool m_hintIntroduced;
+    private float m_hintPulseEnd;
+    private string m_lastHintAction;
+    private string m_lastHintKey;
+
+    public override bool CanRevealText => m_pendingLine != null || (m_typingRoutine != null && m_text != null
+        && m_text.maxVisibleCharacters < m_text.textInfo.characterCount);
 
     /// <summary>씬에 배치된 박스 높이입니다. 한 줄일 때의 높이로 쓰며, 처음 찾을 때 한 번 기억합니다.</summary>
     private float m_baseHeight = -1.0f;
@@ -86,6 +96,7 @@ public sealed class PortraitDialogueWindow : DialogueWindow
 
     private void OnDisable()
     {
+        SetAdvanceHint(null, false);
         StopTyping();
         StopFade();
     }
@@ -101,7 +112,8 @@ public sealed class PortraitDialogueWindow : DialogueWindow
         if (isVisible && m_fadeSeconds > 0.0f && isActiveAndEnabled)
         {
             StopFade();
-            m_fadeRoutine = StartCoroutine(SwapRoutine(speakerName, role, text, portrait));
+            m_pendingLine = () => ApplyLine(speakerName, role, text, portrait);
+            m_fadeRoutine = StartCoroutine(SwapRoutine());
             return;
         }
 
@@ -113,11 +125,12 @@ public sealed class PortraitDialogueWindow : DialogueWindow
         }
     }
 
-    private IEnumerator SwapRoutine(string speakerName, string role, string text, Sprite portrait)
+    private IEnumerator SwapRoutine()
     {
         yield return FadeRoutine(0.0f, false);
 
-        ApplyLine(speakerName, role, text, portrait);
+        m_pendingLine?.Invoke();
+        m_pendingLine = null;
         if (m_text != null)
         {
             StartTyping();
@@ -137,7 +150,7 @@ public sealed class PortraitDialogueWindow : DialogueWindow
         bool hasRole = !string.IsNullOrWhiteSpace(role);
         if (m_role != null)
         {
-            m_role.text = hasRole ? role : string.Empty;
+            GameplayTextLocalization.SetText(m_role, hasRole ? role : string.Empty);
         }
 
         if (m_roleLine != null)
@@ -147,12 +160,12 @@ public sealed class PortraitDialogueWindow : DialogueWindow
 
         if (m_name != null)
         {
-            m_name.text = speakerName ?? string.Empty;
+            GameplayTextLocalization.SetText(m_name, speakerName ?? string.Empty);
         }
 
         if (m_text != null)
         {
-            m_text.text = text ?? string.Empty;
+            GameplayTextLocalization.SetText(m_text, text ?? string.Empty);
             FitBaseHeight();
         }
     }
@@ -160,6 +173,7 @@ public sealed class PortraitDialogueWindow : DialogueWindow
     /// <inheritdoc/>
     public override void Hide()
     {
+        SetAdvanceHint(null, false);
         StopTyping();
         FadeTo(0.0f);
     }
@@ -257,11 +271,104 @@ public sealed class PortraitDialogueWindow : DialogueWindow
 
     private void StopFade()
     {
+        m_pendingLine = null;
         if (m_fadeRoutine != null)
         {
             StopCoroutine(m_fadeRoutine);
             m_fadeRoutine = null;
         }
+    }
+
+    public override bool TryRevealText()
+    {
+        if (!CanRevealText)
+        {
+            return false;
+        }
+
+        System.Action pendingLine = m_pendingLine;
+        StopFade();
+        pendingLine?.Invoke();
+        StopTyping();
+        if (m_text != null)
+        {
+            m_text.maxVisibleCharacters = int.MaxValue;
+        }
+
+        SetVisibleImmediate(true);
+        return true;
+    }
+
+    public override void SetAdvanceHint(string key, bool reveal)
+    {
+        if (string.IsNullOrEmpty(key) || !isActiveAndEnabled || m_base == null || m_text == null
+            || !m_base.gameObject.activeInHierarchy)
+        {
+            if (m_hintKey != null && m_hintKey.gameObject.activeSelf)
+            {
+                m_hintKey.gameObject.SetActive(false);
+                m_hintAction.gameObject.SetActive(false);
+                m_hintPulseEnd = 0f;
+            }
+            return;
+        }
+
+        if (m_hintKey == null)
+        {
+            // Final's dialogue body ends 22 units above the panel bottom, also on wrapped lines.
+            m_hintKey = MakeHintLabel("AdvanceKey", -144f, 28f, TextAlignmentOptions.Center);
+            m_hintAction = MakeHintLabel("AdvanceAction", -113f, 104f, TextAlignmentOptions.Left);
+        }
+
+        if (!m_hintKey.gameObject.activeSelf)
+        {
+            m_hintKey.gameObject.SetActive(true);
+            m_hintAction.gameObject.SetActive(true);
+        }
+
+        if (m_lastHintKey != key)
+        {
+            m_lastHintKey = key;
+            m_hintKey.text = "[" + key + "]";
+        }
+
+        string action = reveal ? "바로 읽기" : "대사 넘기기";
+        if (m_lastHintAction != action)
+        {
+            m_lastHintAction = action;
+            GameplayTextLocalization.SetText(m_hintAction, action);
+        }
+
+        const float pulseSeconds = 0.45f;
+        if (!m_hintIntroduced)
+        {
+            m_hintIntroduced = true;
+            m_hintPulseEnd = Time.unscaledTime + pulseSeconds;
+        }
+        float pulse = Mathf.Clamp01((m_hintPulseEnd - Time.unscaledTime) / pulseSeconds);
+        m_hintKey.color = Color.Lerp(Color.white, new Color(1f, 0.8f, 0.23f), pulse);
+        float scale = 1f + 0.12f * pulse;
+        if (!Mathf.Approximately(m_hintKey.rectTransform.localScale.x, scale))
+            m_hintKey.rectTransform.localScale = Vector3.one * scale;
+    }
+
+    private TMP_Text MakeHintLabel(string labelName, float left, float width, TextAlignmentOptions alignment)
+    {
+        var go = new GameObject(labelName, typeof(RectTransform), typeof(TextMeshProUGUI));
+        var label = go.GetComponent<TextMeshProUGUI>();
+        var rect = label.rectTransform;
+        rect.SetParent(m_base, false);
+        rect.anchorMin = rect.anchorMax = Vector2.right;
+        rect.sizeDelta = new Vector2(width, 18f);
+        rect.anchoredPosition = new Vector2(left + width * 0.5f, 11f);
+        label.font = m_text.font;
+        label.fontSharedMaterial = m_text.fontSharedMaterial;
+        label.fontSize = 15f;
+        label.color = new Color(0.88f, 0.88f, 0.88f);
+        label.alignment = alignment;
+        label.raycastTarget = false;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        return label;
     }
 
     private void StartTyping()

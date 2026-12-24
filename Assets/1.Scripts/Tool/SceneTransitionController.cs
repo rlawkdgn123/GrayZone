@@ -18,7 +18,61 @@ public static class SceneTransitionController
     /// <summary>로딩 씬이 불러올 목표 씬 이름입니다. 로딩 씬이 읽고 비웁니다.</summary>
     public static string PendingSceneName { get; private set; }
 
+    private const string BackupDirectory = "Assets/0.Scenes/EnglishBackup/";
+
+    internal static bool IsEnglishBackupScene(Scene scene)
+    {
+        return scene.IsValid() && scene.path.StartsWith(BackupDirectory, System.StringComparison.Ordinal);
+    }
+
+#if UNITY_EDITOR
+    // The default build list contains Final. Play Mode can open the backup directly by asset path.
+    private static string GetBackupScenePath(string sceneName)
+    {
+        if (!IsEnglishBackupScene(SceneManager.GetActiveScene()))
+            return null;
+
+        string path = BackupDirectory + sceneName + ".unity";
+        return UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(path) != null ? path : null;
+    }
+#endif
+
+    internal static AsyncOperation LoadTargetAsync(string sceneName, LoadSceneMode mode)
+    {
+#if UNITY_EDITOR
+        if (GetBackupScenePath(sceneName) is string backupPath)
+            return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(backupPath, new LoadSceneParameters(mode));
+#endif
+        return SceneManager.LoadSceneAsync(sceneName, mode);
+    }
+
+    private static void LoadSingle(string sceneName)
+    {
+#if UNITY_EDITOR
+        if (GetBackupScenePath(sceneName) is string backupPath)
+        {
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(backupPath, new LoadSceneParameters(LoadSceneMode.Single));
+            return;
+        }
+#endif
+        SceneManager.LoadScene(sceneName);
+    }
+
+    private static (DefaultSaveData Settings, GameDifficulty Difficulty)? s_pendingNewGame;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetPendingTransition()
+    {
+        PendingSceneName = null;
+        s_pendingNewGame = null;
+    }
+
     public static void LoadScene(string sceneName)
+    {
+        LoadScene(sceneName, null);
+    }
+
+    internal static void LoadScene(string sceneName, (DefaultSaveData Settings, GameDifficulty Difficulty)? newGame)
     {
         if (string.IsNullOrWhiteSpace(sceneName))
         {
@@ -28,19 +82,25 @@ public static class SceneTransitionController
 
         if (!Application.CanStreamedLevelBeLoaded(LoadingSceneName))
         {
-            SceneManager.LoadScene(sceneName);
+            if (!newGame.HasValue || MainSceneSaveManager.StartNewGame(newGame.Value.Settings, newGame.Value.Difficulty))
+            {
+                LoadSingle(sceneName);
+            }
+
             return;
         }
 
         PendingSceneName = sceneName;
-        SceneManager.LoadScene(LoadingSceneName);
+        s_pendingNewGame = newGame;
+        LoadSingle(LoadingSceneName);
     }
 
     /// <summary>로딩 씬이 목표 씬 이름을 가져가면서 비웁니다. 없으면 null입니다.</summary>
-    public static string TakePendingSceneName()
+    internal static string TakePendingSceneName(out (DefaultSaveData Settings, GameDifficulty Difficulty)? newGame)
     {
         string sceneName = PendingSceneName;
-        PendingSceneName = null;
+        newGame = s_pendingNewGame;
+        ResetPendingTransition();
         return sceneName;
     }
 }

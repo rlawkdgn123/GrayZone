@@ -14,14 +14,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResourceDefinitionCatalog
   m_entries:
   - m_resourceId: upgrade_material
-    m_displayName: "\uC5C5\uADF8\uB808\uC774\uB4DC \uC7AC\uB8CC"
-    m_icon: {fileID: 21300000, guid: 022d2e60845241a47be35a61e32dbfc3, type: 3}
+    m_displayName: "\uAC74\uC124 \uC7AC\uB8CC"
+    m_icon: {fileID: 21300000, guid: 6e1b1b5c7849038429d970ea85f881fc, type: 3}
   - m_resourceId: crafting_material
     m_displayName: "\uC81C\uC791 \uC7AC\uB8CC"
-    m_icon: {fileID: 21300000, guid: ece74b111b37c3d4b809c5de1ce772ab, type: 3}
+    m_icon: {fileID: 21300000, guid: 86bb574535343a145a3d083afa0a61cd, type: 3}
   - m_resourceId: trap_material
-    m_displayName: "\uD568\uC815 \uC7AC\uB8CC"
-    m_icon: {fileID: 21300000, guid: cf0d974c824e16343b34e5a808ac6a55, type: 3}
+    m_displayName: "\uD568\uC815 \uC124\uCE58 \uC7AC\uB8CC"
+    m_icon: {fileID: 21300000, guid: 762dc46b72887af45806ed13f23d6e3b, type: 3}
   - m_resourceId: trap_upgrade_material
-    m_displayName: "\uD568\uC815 \uC5C5\uADF8\uB808\uC774\uB4DC \uC7AC\uB8CC"
-    m_icon: {fileID: 0}
+    m_displayName: "\uBC29\uC5B4 \uAC15\uD654 \uC7AC\uB8CC"
+    m_icon: {fileID: 21300000, guid: 0e2c57d5f736a454dbcf11f78f1fe028, type: 3}

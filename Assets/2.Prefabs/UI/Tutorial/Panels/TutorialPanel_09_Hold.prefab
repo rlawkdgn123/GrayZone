@@ -803,7 +803,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 2800000, guid: 497406e1608fdb44ab6badd1816310d6, type: 3}
+  m_Texture: {fileID: 2800000, guid: d537d8fafccf7b249908a06fdf3398bd, type: 3}
   m_UVRect:
     serializedVersion: 2
     x: 0
@@ -950,7 +950,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Texture: {fileID: 2800000, guid: 3b594d9ceb76f2d4785c53be02dea7d4, type: 3}
+  m_Texture: {fileID: 2800000, guid: 362462a4291e17044aa6be7ccdf621d2, type: 3}
   m_UVRect:
     serializedVersion: 2
     x: 0

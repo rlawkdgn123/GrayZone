@@ -28,6 +28,7 @@ public class GameSettingManager : MonoBehaviour
         public bool aimToggleEnabled;
         // 켜면 '타이틀로 돌아가기' 때마다 설정과 진행을 처음 상태로 되돌립니다(데모 시연용). 초기화해도 이 값은 남습니다.
         public bool demoResetOnTitle;
+        public SettingsLanguage language;
     }
 
     public static GameSettingManager Instance { get; private set; }
@@ -103,6 +104,7 @@ public class GameSettingManager : MonoBehaviour
 
     /// <summary>켜져 있으면 '타이틀로 돌아가기' 때마다 설정과 진행을 처음 상태로 되돌립니다. 설정 화면 기타 탭의 데모용 초기화입니다.</summary>
     public bool DemoResetOnTitle => currentSettings.demoResetOnTitle;
+    public SettingsLanguage Language => currentSettings.language;
 
     /// <summary>조준선 기본값 템플릿입니다. 씬에 지정하지 않았으면 Resources 기본 에셋을 읽습니다. 둘 다 없으면 null입니다.</summary>
     public DefaultCrosshairSettings DefaultCrosshairSettings
@@ -324,6 +326,12 @@ public class GameSettingManager : MonoBehaviour
         currentSettings.demoResetOnTitle = enabled;
     }
 
+    public void SetLanguage(SettingsLanguage language)
+    {
+        currentSettings.language = language == SettingsLanguage.English ? SettingsLanguage.English : SettingsLanguage.Korean;
+        GameplayTextLocalization.ApplyLanguage(currentSettings.language);
+    }
+
     // Applies all currently cached display/audio values.
     public void ApplySettings()
     {
@@ -345,14 +353,16 @@ public class GameSettingManager : MonoBehaviour
     /// <remarks>
     /// 화면·소리·조작 값은 저장 파일을 읽기 전 씬에 지정된 값으로 되돌립니다. 조준선은 모든 캐릭터와 투척물에
     /// 기본값 템플릿(<see cref="DefaultCrosshairSettings"/>) 값을 채워 저장합니다. 템플릿에 없는 캐릭터는 저장하지 않아
-    /// 다음 실행 때 씬 값을 기본값으로 씁니다. 데모 종료 뒤 처음 상태로 돌아갈 때 부릅니다.
+    /// 다음 실행 때 씬 값을 기본값으로 씁니다. 데모용 초기화에서는 비디오 설정을 유지할 수 있습니다.
     /// </remarks>
-    public bool ResetToDefaultsAndSave()
+    public bool ResetToDefaultsAndSave(bool preserveVideoSettings = false)
     {
-        // 데모용 초기화는 시연 운영 설정이라 초기화해도 유지합니다. 지우면 첫 초기화 뒤 데모 모드가 풀립니다.
+        // 초기화 뒤에도 플레이어가 메뉴를 읽고 데모를 반복할 수 있도록 두 값을 유지합니다.
         bool demoResetOnTitle = DemoResetOnTitle;
-        ApplySnapshot(m_initialSettings ?? new SettingSnapshot());
+        SettingsLanguage language = Language;
+        ApplySnapshot(m_initialSettings ?? new SettingSnapshot(), applyVideoSettings: !preserveVideoSettings);
         SetDemoResetOnTitle(demoResetOnTitle);
+        SetLanguage(language);
 
         SettingData.CrosshairSettingData crosshair = new SettingData.CrosshairSettingData();
         DefaultCrosshairSettings defaults = DefaultCrosshairSettings;
@@ -449,7 +459,8 @@ public class GameSettingManager : MonoBehaviour
             mouseSensitivity = currentSettings.mouseSensitivity,
             cameraKickEnabled = currentSettings.cameraKickEnabled,
             aimToggleEnabled = currentSettings.aimToggleEnabled,
-            demoResetOnTitle = currentSettings.demoResetOnTitle
+            demoResetOnTitle = currentSettings.demoResetOnTitle,
+            language = currentSettings.language
         };
     }
 
@@ -471,12 +482,18 @@ public class GameSettingManager : MonoBehaviour
         data.gameplay.cameraKickEnabled = currentSettings.cameraKickEnabled;
         data.gameplay.aimToggleEnabled = currentSettings.aimToggleEnabled;
         data.gameplay.demoResetOnTitle = currentSettings.demoResetOnTitle;
+        data.gameplay.language = currentSettings.language;
         data.crosshair = m_crosshairSettings.Clone();
         data.MarkUpdatedNow();
         return data;
     }
 
     public void ApplySnapshot(SettingSnapshot snapshot)
+    {
+        ApplySnapshot(snapshot, applyVideoSettings: true);
+    }
+
+    private void ApplySnapshot(SettingSnapshot snapshot, bool applyVideoSettings)
     {
         if (snapshot == null)
         {
@@ -486,14 +503,18 @@ public class GameSettingManager : MonoBehaviour
 
         NormalizeGameplaySettings(snapshot);
 
-        // 전체 화면 종류는 SetResolution이 fullscreen 값과 맞춰 쓰므로 먼저 넣어 둡니다.
-        currentSettings.screenMode = snapshot.screenMode;
-        currentSettings.refreshRateNumerator = snapshot.refreshRateNumerator;
-        currentSettings.refreshRateDenominator = snapshot.refreshRateDenominator;
-        SetResolution(snapshot.width, snapshot.height, snapshot.fullscreen);
-        SetFullscreen(snapshot.fullscreen);
-        SetVSync(snapshot.vSync);
-        SetTargetFrameRate(snapshot.targetFrameRate);
+        if (applyVideoSettings)
+        {
+            // 전체 화면 종류는 SetResolution이 fullscreen 값과 맞춰 쓰므로 먼저 넣어 둡니다.
+            currentSettings.screenMode = snapshot.screenMode;
+            currentSettings.refreshRateNumerator = snapshot.refreshRateNumerator;
+            currentSettings.refreshRateDenominator = snapshot.refreshRateDenominator;
+            SetResolution(snapshot.width, snapshot.height, snapshot.fullscreen);
+            SetFullscreen(snapshot.fullscreen);
+            SetVSync(snapshot.vSync);
+            SetTargetFrameRate(snapshot.targetFrameRate);
+        }
+
         SetMasterVolume(snapshot.masterVolume);
         SetBgmVolume(snapshot.bgmVolume);
         SetSfxVolume(snapshot.sfxVolume);
@@ -501,6 +522,7 @@ public class GameSettingManager : MonoBehaviour
         SetCameraKickEnabled(snapshot.cameraKickEnabled);
         SetAimToggleEnabled(snapshot.aimToggleEnabled);
         SetDemoResetOnTitle(snapshot.demoResetOnTitle);
+        SetLanguage(snapshot.language);
     }
 
     public void ApplySettingData(SettingData data)
@@ -544,7 +566,8 @@ public class GameSettingManager : MonoBehaviour
             mouseSensitivity = hasGameplaySettings ? data.gameplay.mouseSensitivity : 1f,
             cameraKickEnabled = !hasGameplaySettings || data.gameplay.cameraKickEnabled,
             aimToggleEnabled = hasGameplaySettings && data.gameplay.aimToggleEnabled,
-            demoResetOnTitle = hasGameplaySettings && data.gameplay.demoResetOnTitle
+            demoResetOnTitle = hasGameplaySettings && data.gameplay.demoResetOnTitle,
+            language = data.gameplay.language
         };
 
         ApplySnapshot(snapshot);

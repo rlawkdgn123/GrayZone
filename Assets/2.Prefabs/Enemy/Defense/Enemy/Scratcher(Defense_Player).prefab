@@ -283,6 +283,7 @@ GameObject:
   - component: {fileID: 770378352016190678}
   - component: {fileID: 6582405716747375709}
   - component: {fileID: 8215177168001985325}
+  - component: {fileID: 4594217607309833979}
   m_Layer: 9
   m_Name: Scratcher(Defense_Player)
   m_TagString: Untagged
@@ -566,6 +567,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::HitboxGroup
   m_hitboxes: []
   m_disableOnStart: 1
+--- !u!114 &4594217607309833979
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644337924908843311}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70e37dfa5720b4949848cc8059218a98, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisualPlacementOverride
+  m_entries:
+  - m_visual: {fileID: 11400000, guid: 19b76ec11d53da34d95147867c68a115, type: 2}
+    m_localPositionOffset: {x: 0, y: -0.1, z: 0}
+    m_localScaleMultiplier: {x: 1, y: 0.65, z: 1}
 --- !u!1 &2782850358195012558
 GameObject:
   m_ObjectHideFlags: 0
@@ -900,7 +917,7 @@ SphereCollider:
   m_ProvidesContacts: 0
   m_Enabled: 0
   serializedVersion: 3
-  m_Radius: 0.08519957
+  m_Radius: 0.10649946
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!114 &842624428697174531
 MonoBehaviour:

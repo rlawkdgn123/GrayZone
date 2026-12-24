@@ -171,6 +171,12 @@ public class EnemyAttack : MonoBehaviour
         return CanStartAttackAt(target.transform.position);
     }
 
+    /// <summary>지정한 대상이 방향 조건을 제외한 공격 시작 거리 안에 있는지 확인합니다.</summary>
+    public bool IsWithinAttackStartRange(SquadMemberController target)
+    {
+        return IsAliveMember(target) && IsWithinAttackStartRangeAt(target.transform.position);
+    }
+
     /// <summary>지정된 방어 목표의 공격 지점이 공격 시작 범위에 있는지 확인합니다.</summary>
     /// <remarks>
     /// 공격 포인트를 골랐으면 그 포인트의 공격 시작 거리 안에 들어와야 시작합니다. 일반 공격 거리로 시작하면
@@ -184,20 +190,53 @@ public class EnemyAttack : MonoBehaviour
             return false;
         }
 
-        DefenseAttackPoint assigned = GetAssignedAttackPoint(target);
-        if (assigned != null)
+        return IsWithinDefenseAttackStartRange(target, point) && IsFacingAttackPoint(point);
+    }
+
+    /// <summary>지정된 방어 목표가 방향 조건을 제외한 공격 시작 거리 안에 있는지 확인합니다.</summary>
+    public bool IsWithinDefenseAttackStartRange(DefenseEventHealth target)
+    {
+        return TryGetDefenseAttackPoint(target, out Vector3 point) &&
+            IsWithinDefenseAttackStartRange(target, point);
+    }
+
+    private bool IsWithinDefenseAttackStartRange(DefenseEventHealth target, Vector3 point)
+    {
+        if (!IsWithinAttackStartRangeAt(point))
         {
-            Vector3 delta = point - transform.position;
-            delta.y = 0.0f;
-            float startDistance = Mathf.Min(m_attackRange, assigned.AttackStartDistance);
-            bool inReach = delta.sqrMagnitude <= startDistance * startDistance;
-            if (!inReach && !(m_owner != null && m_owner.HasSettledDefenseApproach))
-            {
-                return false;
-            }
+            return false;
         }
 
-        return CanStartAttackAt(point);
+        DefenseAttackPoint assigned = GetAssignedAttackPoint(target);
+        if (assigned == null)
+        {
+            return true;
+        }
+
+        Vector3 delta = point - transform.position;
+        delta.y = 0.0f;
+        float startDistance = Mathf.Min(m_attackRange, assigned.AttackStartDistance);
+        bool inReach = delta.sqrMagnitude <= startDistance * startDistance;
+        return inReach || (m_owner != null && m_owner.HasSettledDefenseApproach);
+    }
+
+    private bool IsWithinAttackStartRangeAt(Vector3 point)
+    {
+        Vector3 delta = point - transform.position;
+        delta.y = 0.0f;
+        return delta.sqrMagnitude <= m_attackRange * m_attackRange;
+    }
+
+    private bool IsFacingAttackPoint(Vector3 point)
+    {
+        Vector3 delta = point - transform.position;
+        delta.y = 0.0f;
+        if (delta.sqrMagnitude <= 0.0001f)
+        {
+            return true;
+        }
+
+        return Vector3.Angle(transform.forward, delta.normalized) <= m_attackStartAngle * 0.5f;
     }
 
     /// <summary>
@@ -245,20 +284,7 @@ public class EnemyAttack : MonoBehaviour
 
     private bool CanStartAttackAt(Vector3 point)
     {
-        Vector3 delta = point - transform.position;
-        delta.y = 0f;
-
-        if (delta.sqrMagnitude > m_attackRange * m_attackRange)
-        {
-            return false;
-        }
-
-        if (delta.sqrMagnitude <= 0.0001f)
-        {
-            return true;
-        }
-
-        return Vector3.Angle(transform.forward, delta.normalized) <= m_attackStartAngle * 0.5f;
+        return IsWithinAttackStartRangeAt(point) && IsFacingAttackPoint(point);
     }
 
     /// <summary>

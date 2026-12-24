@@ -19,6 +19,12 @@ public abstract class DialogueWindow : MonoBehaviour
     /// <summary>대화창을 내립니다.</summary>
     public abstract void Hide();
 
+    public virtual bool CanRevealText => false;
+    public virtual void SetAdvanceHint(string key, bool reveal) { }
+
+    /// <summary>표시 중인 대사의 나머지 글자를 한 번에 표시합니다.</summary>
+    public virtual bool TryRevealText() => false;
+
     /// <summary>
     /// 대사가 다 보일 때까지 걸리는 시간(초)입니다. 앞 줄이 사라지는 페이드, 새 줄이 나타나는 페이드, 글자가 찍히는 시간을 더합니다.
     /// </summary>

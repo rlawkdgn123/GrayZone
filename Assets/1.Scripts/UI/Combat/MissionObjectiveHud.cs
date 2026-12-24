@@ -83,12 +83,12 @@ public sealed class MissionObjectiveHud : MonoBehaviour
 
         if (titleChanged)
         {
-            m_titleText.text = title;
+            GameplayTextLocalization.SetText(m_titleText, title);
         }
 
         if (subtitleChanged)
         {
-            m_subtitleText.text = subtitle;
+            GameplayTextLocalization.SetText(m_subtitleText, subtitle);
         }
 
         FitBackground();

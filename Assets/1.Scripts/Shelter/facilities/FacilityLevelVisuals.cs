@@ -10,6 +10,26 @@ public class FacilityLevelVisuals : MonoBehaviour
 {
     [SerializeField] private GameObject[] levelRoots;
 
+    [System.Serializable]
+    private struct NpcPlacement
+    {
+        public Transform npc;
+        public Vector3 originalWorldPosition;
+        public Vector3 expandedWorldPosition;
+    }
+
+    [Tooltip("주변 NPC를 옮길 시설 레벨 (화면 표시 기준)")]
+    [Min(1)] [SerializeField] private int relocationLevel = 3;
+    [SerializeField] private NpcPlacement[] nearbyNpcs;
+
+    private void ApplyNpcPlacement(bool expanded)
+    {
+        if (nearbyNpcs == null) return;
+        foreach (var placement in nearbyNpcs)
+            if (placement.npc != null)
+                placement.npc.position = expanded ? placement.expandedWorldPosition : placement.originalWorldPosition;
+    }
+
     /// <summary>등록된 레벨 비주얼 개수</summary>
     public int LevelCount => levelRoots != null ? levelRoots.Length : 0;
 
@@ -33,6 +53,7 @@ public class FacilityLevelVisuals : MonoBehaviour
             if (root.activeSelf != active)
                 root.SetActive(active);
         }
+        ApplyNpcPlacement(target + 1 >= relocationLevel);
     }
 
     /// <summary>
@@ -48,5 +69,6 @@ public class FacilityLevelVisuals : MonoBehaviour
             if (root != null && root.activeSelf)
                 root.SetActive(false);
         }
+        ApplyNpcPlacement(false);
     }
 }

@@ -120,12 +120,14 @@ internal static class FeedbackPlaybackUtility
         GameObject prefab,
         Vector3 start,
         Vector3 end,
-        float lifetime)
+        float lifetime,
+        Vector3 localEulerOffset)
     {
         Vector3 delta = end - start;
         Quaternion rotation = delta.sqrMagnitude > 0.0001f
             ? Quaternion.LookRotation(delta.normalized)
             : Quaternion.identity;
+        rotation *= Quaternion.Euler(localEulerOffset);
 
         GameObject instance = SpawnPrefab(prefab, start, rotation, lifetime);
         if (instance == null)
@@ -142,6 +144,20 @@ internal static class FeedbackPlaybackUtility
     {
         if (instance == null)
         {
+            return;
+        }
+
+        ProjectileTrailVisual projectileTrail = instance.GetComponentInChildren<ProjectileTrailVisual>(true);
+        if (projectileTrail != null)
+        {
+            projectileTrail.Configure(start, end);
+            return;
+        }
+
+        BulletTrailVisual animatedTrail = instance.GetComponentInChildren<BulletTrailVisual>(true);
+        if (animatedTrail != null)
+        {
+            animatedTrail.Configure(start, end);
             return;
         }
 

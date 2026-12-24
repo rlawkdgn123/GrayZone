@@ -43,7 +43,9 @@ public class GameSaveManager : MonoBehaviour
     }
 
     /// <summary>게임오버 복구용 Auto 슬롯 파일이 존재하는지 확인합니다.</summary>
-    public bool HasAutoSave()
+    public bool HasAutoSave() => HasAutoSaveFile();
+
+    public static bool HasAutoSaveFile()
     {
         return File.Exists(SaveFilePaths.GetGameSavePath(AutoProfileId));
     }

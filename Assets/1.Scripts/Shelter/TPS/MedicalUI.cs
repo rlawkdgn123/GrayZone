@@ -285,6 +285,7 @@ public class MedicalUI : MonoBehaviour, IFacilityStageSource
 
         if (m_backButton != null)
         {
+            FacilityButtonHover.BindBack(m_backButton);
             m_backButton.onClick.RemoveListener(HandleBackClicked);
             m_backButton.onClick.AddListener(HandleBackClicked);
         }
