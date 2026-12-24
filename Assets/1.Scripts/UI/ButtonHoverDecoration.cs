@@ -54,7 +54,7 @@ public sealed class ButtonHoverDecoration : MonoBehaviour,
     {
         float left = m_originalLeft;
         float right = m_originalRight;
-        if (GameplayTextLocalization.Language == SettingsLanguage.English && info.characterCount > 0)
+        if (GameplayTextLocalization.IsTranslating && info.characterCount > 0)
         {
             float min = float.PositiveInfinity;
             float max = float.NegativeInfinity;

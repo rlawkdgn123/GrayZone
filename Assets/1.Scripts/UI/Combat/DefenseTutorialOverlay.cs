@@ -172,7 +172,7 @@ public class DefenseTutorialOverlay : MonoBehaviour
     }
 
     /// <summary>
-    /// 완성된 튜토리얼 패널을 띄웁니다. 영어에서는 페이지 데이터의 문구를 프리팹 텍스트 칸에 표시합니다.
+    /// 완성된 튜토리얼 패널을 띄웁니다. 한국어가 아니면 페이지 데이터의 번역 문구를 프리팹 텍스트 칸에 표시합니다.
     /// </summary>
     /// <remarks>
     /// 프리팹 루트는 화면(1920x1080) 기준으로 자리를 잡아 둡니다. 넘김 키 게이지는 프리팹 안 'KeyGauge/Fill'을 채웁니다.
@@ -214,11 +214,10 @@ public class DefenseTutorialOverlay : MonoBehaviour
         }
 
         TutorialPage page = m_overridePage.Value;
-        bool english = language == SettingsLanguage.English;
-        bool replaceBody = english && GameplayTextLocalization.Translate(page.Body) != page.Body;
+        bool replaceBody = language != SettingsLanguage.Korean && GameplayTextLocalization.Translate(page.Body) != page.Body;
         if (m_overrideKeyIcons != null)
         {
-            // 본문에 배치된 아이콘 자리는 영어에서 키 이름으로 읽힙니다. 하단 넘김 키와 게이지는 공용입니다.
+            // 본문에 배치된 아이콘 자리는 번역문에서 키 이름으로 읽힙니다. 하단 넘김 키와 게이지는 공용입니다.
             m_overrideKeyIcons.gameObject.SetActive(m_overrideIconsVisible && !replaceBody);
         }
         if (m_overrideBody.Label != null)

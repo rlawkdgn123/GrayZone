@@ -122,6 +122,10 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
 
     internal SettingsMenuText MenuText { get; set; } = new();
 
+    private const float DynamicDescriptionLeft = 738f;
+    private TMP_Text m_dynamicLabel;
+    private TMP_Text m_dynamicDescription;
+
     /// <summary>캐릭터별 조준선 편집 화면을 만듭니다.</summary>
     public void Build(RectTransform parent, TMP_FontAsset regularFont, TMP_FontAsset boldFont)
     {
@@ -249,9 +253,9 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
                 SetTopLeftRect(m_dynamicCheck.rectTransform, new Vector2(10f, -22f), new Vector2(19f, 19f));
             }
 
-            CreateText("Dynamic Label", box.transform, new Vector2(51f, -18f), new Vector2(280f, 30f),
+            m_dynamicLabel = CreateText("Dynamic Label", box.transform, new Vector2(51f, -18f), new Vector2(280f, 30f),
                 "동적 크로스헤어 사용", 30f, TextAlignmentOptions.Left, m_regularFont);
-            CreateText("Dynamic Description", parent, new Vector2(738f, -422f), new Vector2(400f, 15f),
+            m_dynamicDescription = CreateText("Dynamic Description", parent, new Vector2(DynamicDescriptionLeft, -422f), new Vector2(400f, 15f),
                 "반동·조준에 따라 벌어지고 줄어듭니다.", 15f, TextAlignmentOptions.Left, m_regularFont);
         }
         else
@@ -845,6 +849,20 @@ public sealed class CrosshairSettingsPanel : MonoBehaviour
 
         m_previewZoomLabel = CreateText("Preview Zoom", previewRect, new Vector2(0f, -534f), new Vector2(542f, 14f),
             string.Empty, 14f, TextAlignmentOptions.Center, m_regularFont);
+    }
+
+    /// <summary>언어를 바꾼 뒤 미리보기 문구를 다시 쓰고, 이름이 길어진 만큼 동적 크로스헤어 설명을 오른쪽으로 밉니다.</summary>
+    internal void RefreshLanguage()
+    {
+        if (m_dynamicLabel != null && m_dynamicDescription != null)
+        {
+            // 체크박스(x 394) 안에서 이름은 51px 뒤에 시작하고, 설명과는 33px 띄웁니다.
+            float labelRight = 394f + 51f + m_dynamicLabel.GetPreferredValues(m_dynamicLabel.text).x;
+            RectTransform description = m_dynamicDescription.rectTransform;
+            description.anchoredPosition = new Vector2(Mathf.Max(DynamicDescriptionLeft, labelRight + 33f), description.anchoredPosition.y);
+        }
+
+        DrawPreview(CurrentStyle);
     }
 
     /// <summary>

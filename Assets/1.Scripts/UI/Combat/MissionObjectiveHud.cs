@@ -70,8 +70,8 @@ public sealed class MissionObjectiveHud : MonoBehaviour
         ResolveTexts();
         CacheBaseWidth();
 
-        bool titleChanged = m_titleText != null && !string.IsNullOrEmpty(title) && m_titleText.text != title;
-        bool subtitleChanged = m_subtitleText != null && !string.IsNullOrEmpty(subtitle) && m_subtitleText.text != subtitle;
+        bool titleChanged = m_titleText != null && !string.IsNullOrEmpty(title) && GameplayTextLocalization.GetOriginalText(m_titleText) != title;
+        bool subtitleChanged = m_subtitleText != null && !string.IsNullOrEmpty(subtitle) && GameplayTextLocalization.GetOriginalText(m_subtitleText) != subtitle;
 
         // 같은 문구로 다시 불리면 진행 중인 타이핑을 끊지 않습니다.
         if (!titleChanged && !subtitleChanged)

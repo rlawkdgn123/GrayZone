@@ -6,10 +6,24 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// 화면에 표시되는 한국어 TMP 문구를 고른 언어로 바꿉니다. 원문을 기억해 두었다가 언어를 바꾸면 되돌리거나 다시 번역합니다.
+/// </summary>
+/// <remarks>영어 표는 이 파일에, 일본어·중국어 표는 <see cref="LocalizationTable"/>에 있습니다. 번역이 없으면 영어, 영어도 없으면 원문입니다.</remarks>
 internal static class GameplayTextLocalization
 {
     private static readonly Dictionary<string, string> English = new()
     {
+        ["조작법 열기"] = "Open Controls",
+        ["이 게임의 <color=#FFCD29><b>목표</b></color>는 <color=#FFCD29>정해진 시간 동안 몰려오는 적들을 전부 처치</color>하고 <color=#FFCD29>셸터를 지켜내는 것</color>입니다. <b>조작키</b>는 <sprite name=\"Key_H\">를 눌러서 언제든지 <b>확인</b>하실 수 있습니다."] = "Your <color=#FFCD29><b>goal</b></color> is to\n<color=#FFCD29>defeat every enemy that attacks within the time limit</color>\nand <color=#FFCD29>protect the shelter</color>.\n\nPress <sprite name=\"Key_H\"> at any time to view the <b>controls</b>.",
+        ["<color=#FFCD29><b>정비 단계</b></color>에서는 각 <color=#FFCD29><b>정해진 위치</b>에 설치 할 수 있는 <b>함정</b></color>이 표시 됩니다. 설치하고 싶은 함정에 위치해서 <sprite name=\"Key_F\">를 눌러 <sprite name=\"TrapResource\"><color=#FFCD29>자원을 소모하여 <b>설치</b></color> 할 수 있습니다."] = "During the <color=#FFCD29><b>preparation phase</b></color>,\n<color=#FFCD29><b>traps</b> you can build</color> are shown at <color=#FFCD29><b>set locations</b></color>.\n\nStand at a trap and press <sprite name=\"Key_F\">\nto spend <sprite name=\"TrapResource\"><color=#FFCD29>materials and <b>build</b></color> it.",
+        ["보유한 자원을 활용하여 <color=#FFCD29><b>함정</b>을 설치</color>하고 <color=#FFCD29>팀원들의 <b>능력</b>을 이용</color>해 몰려오는 모든 위협을 제거하세요. 모든 정비를 마치셨으면 <sprite name=\"Key_Z\">를 3초간 눌러 시작합니다."] = "Use your materials to <color=#FFCD29>build <b>traps</b></color>\nand <color=#FFCD29>your squad's <b>skills</b></color> to eliminate every threat.\n\nWhen you are ready, hold <sprite name=\"Key_Z\"> for 3 seconds to begin.",
+        ["시작하려면"] = "To start",
+        ["새 게임"] = "New Game",
+        ["불러오기"] = "Load Game",
+        ["설정"] = "Settings",
+        ["크레딧"] = "Credits",
+        ["나가기"] = "Quit",
         ["바로 읽기"] = "Reveal text",
         ["대사 넘기기"] = "Next line",
         ["필요한 제작 아이템은 든든히 챙겨 가"] = "Pack the supplies\nyou'll need.",
@@ -384,10 +398,9 @@ internal static class GameplayTextLocalization
         (new Regex(@"^위치 사수\(Q,E\)\s+(.+)$"), "Hold Position (Q, E)\n$1"),
     };
 
-    private static readonly Regex Whitespace = new(@"\s+");
     private static readonly Regex Hangul = new("[가-힣]");
-    private static bool s_english;
-    private static SettingsLanguage s_requestedLanguage;
+    private static readonly Regex LineHeightPrefix = new(@"^<line-height=[^>]*>");
+    private static SettingsLanguage s_language;
 
     private sealed class LocalizedLabel
     {
@@ -416,7 +429,10 @@ internal static class GameplayTextLocalization
 
     internal static event System.Action<SettingsLanguage> LanguageChanged;
 
-    internal static SettingsLanguage Language => s_english ? SettingsLanguage.English : SettingsLanguage.Korean;
+    internal static SettingsLanguage Language => s_language;
+
+    /// <summary>한국어 원문을 그대로 보여 주는 상태가 아니면 true입니다.</summary>
+    internal static bool IsTranslating => s_language != SettingsLanguage.Korean;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Initialize()
@@ -427,8 +443,8 @@ internal static class GameplayTextLocalization
         UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
-        s_requestedLanguage = SettingsLanguage.Korean;
-        SetEffectiveLanguage(false);
+        Translated.Clear();
+        s_language = SettingsLanguage.Korean;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -478,27 +494,31 @@ internal static class GameplayTextLocalization
 
     internal static string Translate(string text)
     {
-        if (!s_english || string.IsNullOrEmpty(text) || !Hangul.IsMatch(text))
+        if (!IsTranslating || string.IsNullOrEmpty(text) || !Hangul.IsMatch(text))
         {
             return text;
         }
 
-        string key = Whitespace.Replace(text.Trim(), " ");
-        if (English.TryGetValue(key, out string value))
+        string key = LocalizationTable.NormalizeKey(text);
+        if (TryLookup(key, out string value))
         {
             return value;
         }
 
-        foreach (var format in Formats)
+        for (int formatIndex = 0; formatIndex < Formats.Length; formatIndex++)
         {
+            var format = Formats[formatIndex];
             Match match = format.Pattern.Match(key);
             if (match.Success)
             {
-                string translated = match.Result(format.Text);
+                string template = LocalizationTable.TryGetFormat(s_language, formatIndex, out string localizedFormat)
+                    ? localizedFormat
+                    : format.Text;
+                string translated = match.Result(template);
                 for (int i = 1; i < match.Groups.Count; i++)
                 {
                     string part = match.Groups[i].Value;
-                    if (English.TryGetValue(part, out string localizedPart))
+                    if (TryLookup(part, out string localizedPart))
                     {
                         translated = translated.Replace(part, localizedPart);
                     }
@@ -510,38 +530,39 @@ internal static class GameplayTextLocalization
         return text;
     }
 
-    internal static void ApplyLanguage(SettingsLanguage language)
+    private static bool TryLookup(string key, out string value)
     {
-        s_requestedLanguage = language;
-        SetEffectiveLanguage(language == SettingsLanguage.English && SceneTransitionController.IsEnglishBackupScene(SceneManager.GetActiveScene()));
+        return LocalizationTable.TryGetGameplay(s_language, key, out value) || English.TryGetValue(key, out value);
     }
 
-    private static void SetEffectiveLanguage(bool english)
+    /// <summary>언어를 바꾸고 지금 떠 있는 문구를 모두 다시 표시합니다.</summary>
+    internal static void ApplyLanguage(SettingsLanguage language)
     {
-        if (s_english == english)
+        language = LocalizationTable.Validate(language);
+        if (s_language == language)
         {
             return;
         }
 
-        s_english = english;
-        if (!english)
+        // 다른 번역에서 바로 바꿀 때도 한국어 원문에서 다시 번역하도록 먼저 되돌립니다.
+        foreach (var binding in Translated)
         {
-            foreach (var binding in Translated)
+            if (binding.Key == null)
             {
-                if (binding.Key == null)
-                {
-                    continue;
-                }
-
-                binding.Value.RestoreLayout(binding.Key);
-                if (binding.Key.text == binding.Value.Displayed)
-                {
-                    binding.Key.text = binding.Value.Original;
-                }
+                continue;
             }
-            Translated.Clear();
+
+            binding.Value.RestoreLayout(binding.Key);
+            if (binding.Key.text == binding.Value.Displayed)
+            {
+                binding.Key.text = binding.Value.Original;
+            }
         }
-        else
+
+        Translated.Clear();
+        s_language = language;
+        LocalizationFonts.Apply(language);
+        if (IsTranslating)
         {
             RefreshLabels();
         }
@@ -551,13 +572,7 @@ internal static class GameplayTextLocalization
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        bool english = s_requestedLanguage == SettingsLanguage.English &&
-            SceneTransitionController.IsEnglishBackupScene(mode == LoadSceneMode.Single ? scene : SceneManager.GetActiveScene());
-        if (english != s_english)
-        {
-            SetEffectiveLanguage(english);
-        }
-        else if (english)
+        if (IsTranslating)
         {
             RefreshLabels();
         }
@@ -573,9 +588,15 @@ internal static class GameplayTextLocalization
 
     private static void OnTextChanged(Object sender)
     {
-        if (s_english && sender is TMP_Text label && label != null)
+        if (IsTranslating && sender is TMP_Text label && label != null)
         {
+            string before = label.text;
             UpdateText(label);
+            if (label.text != before)
+            {
+                // 매 프레임 원문을 다시 쓰는 라벨도 이번 프레임부터 번역문으로 그립니다. 하지 않으면 원문이 화면에 남습니다.
+                label.ForceMeshUpdate();
+            }
         }
     }
 
@@ -636,13 +657,21 @@ internal static class GameplayTextLocalization
             return;
         }
 
+        // 튜토리얼 본문은 번역표의 원문 앞에 줄 간격 태그가 붙어 있습니다. 태그를 떼고 번역한 뒤 다시 붙입니다.
+        Match lineHeight = LineHeightPrefix.Match(original ?? string.Empty);
+        if (lineHeight.Success && Translate(original) == original)
+        {
+            SetText(label, original.Substring(lineHeight.Length), fitToBounds: false, prefix: lineHeight.Value);
+            return;
+        }
+
         SetText(label, original);
     }
 
     internal static void SetText(TMP_Text label, string original, string englishSource = null, bool fitToBounds = true, string prefix = "")
     {
         string localized = Translate(englishSource ?? original);
-        if (englishSource != null && (!s_english || localized == englishSource))
+        if (englishSource != null && (!IsTranslating || localized == englishSource))
         {
             localized = original;
         }

@@ -121,7 +121,7 @@ public sealed class KeyInfoOverlay : MonoBehaviour
             };
         }
 
-        GUI.Label(new Rect(10, 10, 600, 24), $"{m_toggleKey} : 조작법 열기", m_hintStyle);
+        GUI.Label(new Rect(10, 10, 600, 24), $"{m_toggleKey} : {GameplayTextLocalization.Translate("조작법 열기")}", m_hintStyle);
     }
 
     /// <summary>

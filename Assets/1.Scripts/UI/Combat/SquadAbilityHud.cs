@@ -252,7 +252,7 @@ public sealed class SquadAbilityHud : MonoBehaviour
             }
         }
 
-        if (m_controlledSkill.nameLabel != null && m_controlledSkill.nameLabel.text != skill.DisplayName)
+        if (m_controlledSkill.nameLabel != null && GameplayTextLocalization.GetOriginalText(m_controlledSkill.nameLabel) != skill.DisplayName)
         {
             m_controlledSkill.nameLabel.text = skill.DisplayName;
         }

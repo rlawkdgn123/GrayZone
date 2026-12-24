@@ -87,7 +87,7 @@ public sealed class AimWarningText : MonoBehaviour
 
     private void ShowMessage(string message)
     {
-        if (m_text != null && m_text.text != message)
+        if (m_text != null && GameplayTextLocalization.GetOriginalText(m_text) != message)
         {
             m_text.text = message;
         }

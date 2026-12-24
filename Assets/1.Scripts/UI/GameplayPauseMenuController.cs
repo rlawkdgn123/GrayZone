@@ -128,6 +128,8 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     private readonly List<Button> m_pauseButtons = new();
     private SettingsMenuText m_menuText = new();
     private TMP_Dropdown m_languageDropdown;
+    // 언어에 따라 글자 폭이 달라지는 체크박스 줄입니다. 설명이 없는 줄은 Help가 null입니다.
+    private readonly List<(RectTransform Row, TMP_Text Label, RectTransform Help, float MinHelpLeft)> m_toggleRows = new();
     private SettingsLanguage m_languageBaseline;
     private MenuSelectionIndicator m_pauseSelectionIndicator;
     private TMP_Dropdown m_resolutionDropdown;
@@ -159,8 +161,8 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     private readonly List<DisplayInfo> m_displays = new();
 
     /// <summary>되돌리기 기준 모니터입니다. 설정 화면을 열 때와 저장한 뒤 기억합니다.</summary>
-    private DisplayInfo m_displayBaseline;
-    private bool m_hasDisplayBaseline;
+    /// <remarks>DisplayInfo는 해상도나 주사율만 바뀌어도 다른 값이 되므로 모니터 순번으로 기억합니다. 알 수 없으면 -1입니다.</remarks>
+    private int m_displayBaseline = -1;
     private bool m_isMovingWindow;
     private TMP_Dropdown m_screenModeDropdown;
     private Toggle m_vSyncToggle;
@@ -235,9 +237,9 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             return;
         }
 
-        if (m_languageDropdown != null && m_languageDropdown.IsExpanded)
+        // 펼친 드롭다운이 있으면 ESC는 목록만 닫습니다.
+        if (HideExpandedDropdown())
         {
-            m_languageDropdown.Hide();
             return;
         }
 
@@ -292,6 +294,21 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         }
 
         OpenPauseMenu();
+    }
+
+    private bool HideExpandedDropdown()
+    {
+        TMP_Dropdown[] dropdowns = { m_monitorDropdown, m_resolutionDropdown, m_screenModeDropdown, m_frameLimitDropdown, m_languageDropdown };
+        foreach (TMP_Dropdown dropdown in dropdowns)
+        {
+            if (dropdown != null && dropdown.IsExpanded)
+            {
+                dropdown.Hide();
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void LateUpdate()
@@ -387,17 +404,17 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     /// <summary>현재 설정을 기준점으로 기억하고 Figma Setting Scene 화면을 엽니다.</summary>
     /// <remarks>
     /// 설정 화면 원칙: 값을 바꾸면 바로 적용되지만 파일에는 '변경사항 저장'을 눌러야 남습니다. '되돌리기'는 이 화면을 열었을 때
-    /// (또는 마지막으로 저장했을 때)의 값으로 돌아갑니다. 저장하지 않고 닫으면 바꾼 값은 이번 실행 동안만 유지됩니다.
+    /// (또는 마지막으로 저장했을 때)의 값으로 돌아갑니다. 저장하지 않고 나가려 하면 확인 팝업이 뜨고, 거기서 '저장하기'를 눌러야 저장됩니다. '나가기'는 되돌리고 닫습니다.
     /// </remarks>
     public void OpenSettings()
     {
         EnsureViewBuilt();
         GameSettingManager settingManager = GameSettingManager.Instance;
+        settingManager?.SyncDisplayModeFromScreen();
         m_settingsBaseline = settingManager != null ? settingManager.CreateSnapshot() : null;
         m_languageBaseline = GameplayTextLocalization.Language;
         m_crosshairBaseline = settingManager != null ? settingManager.GetCrosshairSettings() : null;
-        m_displayBaseline = Screen.mainWindowDisplayInfo;
-        m_hasDisplayBaseline = true;
+        m_displayBaseline = CurrentDisplayIndex();
         SyncCombatGeneralSettings(settingManager, true);
         SyncAudioSettings(settingManager);
         SyncDemoResetToggle(settingManager);
@@ -431,7 +448,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         RequestLeaveSettings();
     }
 
-    /// <summary>설정 화면만 쓰는 씬에서 설정 화면을 닫습니다. 바꾼 값은 저장하지 않았어도 이번 실행 동안 유지됩니다.</summary>
+    /// <summary>설정 화면만 쓰는 씬에서 설정 화면을 닫습니다. 저장 여부는 RequestLeaveSettings에서 먼저 묻습니다.</summary>
     private void CloseSettingsOnly()
     {
         SetViewActive(false);
@@ -474,7 +491,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         RefreshVideoControls();
 
         // 모니터를 옮겼으면 기준 모니터로 다시 옮깁니다. 해상도는 위에서 기준값으로 되돌렸습니다.
-        if (m_hasDisplayBaseline && !m_displayBaseline.Equals(Screen.mainWindowDisplayInfo))
+        if (IsOnDifferentDisplay())
         {
             MoveWindowToDisplay(m_displayBaseline);
         }
@@ -486,7 +503,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         GameSettingManager settingManager = GameSettingManager.Instance;
         if (settingManager == null)
         {
-            if (SceneTransitionController.IsEnglishBackupScene(gameObject.scene) && GameplayTextLocalization.SaveStandaloneLanguage())
+            if (GameplayTextLocalization.SaveStandaloneLanguage())
             {
                 m_languageBaseline = GameplayTextLocalization.Language;
                 SyncLanguage();
@@ -504,8 +521,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             m_settingsBaseline = settingManager.CreateSnapshot();
             m_languageBaseline = GameplayTextLocalization.Language;
             m_crosshairBaseline = settingManager.GetCrosshairSettings();
-            m_displayBaseline = Screen.mainWindowDisplayInfo;
-            m_hasDisplayBaseline = true;
+            m_displayBaseline = CurrentDisplayIndex();
             m_crosshairSettingsPanel?.CommitCurrentValues();
             m_throwableCrosshairSettingsPanel?.CommitCurrentValues();
             CommitCombatGeneralSettings();
@@ -1012,20 +1028,20 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         SelectSettingsTab(0);
     }
 
-    /// <summary>기타 탭의 초기화 옵션과 언어 선택을 만듭니다.</summary>
+    /// <summary>기타 탭을 만듭니다. 위에 언어, 아래에 초기화 구역을 둡니다.</summary>
     private void BuildEtcSettingsPage(Transform parent)
     {
-        bool hasLanguageOption = SceneTransitionController.IsEnglishBackupScene(gameObject.scene);
-        CreateSectionTitle(parent, 371f, 167f, "기타");
+        CreateSectionTitle(parent, 371f, 167f, "언어");
 
-        // 전투 일반 탭의 토글 줄과 같은 모양입니다. 값은 다른 설정처럼 바로 바뀌고 '변경사항 저장'으로 파일에 남습니다.
-        m_demoResetToggle = CreateToggle("Demo Reset Toggle", parent, 394f, 248f, "데모용 초기화");
-        m_demoResetToggle.onValueChanged.AddListener(OnDemoResetChanged);
-        // 체크박스 오른쪽 라벨의 시작점에 맞춰 설명을 바로 아래에 둡니다.
-        TextMeshProUGUI demoResetHelp = CreateFigmaText("Demo Reset Help", parent, 445f, 305f, 1037f, 40f,
-            "타이틀로 돌아갈 때 비디오 설정을 유지하고 설정과 진행을 초기화합니다. 시연용입니다.",
-            15f, TextAlignmentOptions.TopLeft);
-        demoResetHelp.textWrappingMode = TextWrappingModes.Normal;
+        // 목록에는 지금 언어와 관계없이 각 언어의 이름이 그대로 보이므로 일본어·중국어 글자도 미리 준비합니다.
+        LocalizationFonts.Apply(GameplayTextLocalization.Language);
+        m_languageDropdown = CreateDropdown("Language Dropdown", parent, 393f, 220f, true);
+        m_languageDropdown.ClearOptions();
+        m_languageDropdown.AddOptions(new List<string>(LocalizationTable.DisplayNames));
+        SyncLanguage();
+        m_languageDropdown.onValueChanged.AddListener(index => SelectLanguage((SettingsLanguage)index));
+
+        CreateSectionTitle(parent, 371f, 333f, "초기화");
 
         // 하단 '변경사항 저장' 버튼과 같은 크기·모양의 버튼 셋을 한 줄로 둡니다. 누르면 같은 확인 팝업이 문구만 바꿔 뜹니다.
         CreateResetButton(parent, "Reset Settings", 393f, "설정 초기화",
@@ -1035,24 +1051,22 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         CreateResetButton(parent, "Reset Everything", 1139f, "전체 초기화",
             "모든 설정과 저장내역을 초기화하시겠습니까?", ResetEverything);
 
-        CreateHelpText("Reset Settings Help", parent, 393f, 451f,
-            hasLanguageOption
-                ? "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 언어와 데모용 초기화 값은 유지됩니다."
-                : "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 데모용 초기화 값은 유지됩니다.");
-        CreateHelpText("Reset Saves Help", parent, 393f, 486f,
+        CreateHelpText("Reset Settings Help", parent, 393f, 487f,
+            "설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 언어는 유지됩니다.");
+        CreateHelpText("Reset Saves Help", parent, 393f, 522f,
             "저장 초기화: 게임 저장 내역(자동 저장 포함)을 지워 처음 게임을 시작하는 상태로 만듭니다. 설정은 그대로입니다.");
-        CreateHelpText("Reset Everything Help", parent, 393f, 521f,
+        CreateHelpText("Reset Everything Help", parent, 393f, 557f,
             "전체 초기화: 설정 초기화와 저장 초기화를 함께 진행합니다.");
 
-        if (!hasLanguageOption)
+        if (!DemoTitleReset.IsAvailable)
+        {
             return;
+        }
 
-        CreateSectionTitle(parent, 371f, 599f, "언어");
-        m_languageDropdown = CreateDropdown("Language Dropdown", parent, 393f, 653f, true);
-        m_languageDropdown.ClearOptions();
-        m_languageDropdown.AddOptions(new List<string> { "한국어", "English" });
-        SyncLanguage();
-        m_languageDropdown.onValueChanged.AddListener(index => SelectLanguage((SettingsLanguage)index));
+        m_demoResetToggle = CreateToggle("Demo Reset Toggle", parent, 394f, 610f, "데모용 초기화");
+        m_demoResetToggle.onValueChanged.AddListener(OnDemoResetChanged);
+        CreateHelpText("Demo Reset Help", parent, 445f, 667f,
+            "타이틀로 돌아갈 때 비디오 설정을 유지하고 설정과 진행을 초기화합니다. 시연용입니다.");
     }
 
     private void SelectLanguage(SettingsLanguage language)
@@ -1084,10 +1098,15 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             m_languageDropdown.SetValueWithoutNotify((int)language);
         }
 
-        if (!m_menuText.SetLanguage(language))
+        bool languageChanged = m_menuText.SetLanguage(language);
+        FitToggleRows();
+        if (!languageChanged)
         {
             return;
         }
+
+        m_crosshairSettingsPanel?.RefreshLanguage();
+        m_throwableCrosshairSettingsPanel?.RefreshLanguage();
 
         for (int i = 0; i < s_screenModes.Length; i++)
         {
@@ -1099,13 +1118,44 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_frameLimitDropdown.RefreshShownValue();
     }
 
+    /// <summary>체크박스의 클릭 영역과 오른쪽 설명 위치를 지금 언어의 글자 폭에 맞춥니다.</summary>
+    private void FitToggleRows()
+    {
+        const float labelLeft = 51f;
+        const float helpGap = 33f;
+        foreach (var row in m_toggleRows)
+        {
+            if (row.Row == null)
+            {
+                continue;
+            }
+
+            float width = labelLeft + Mathf.Ceil(row.Label.GetPreferredValues(row.Label.text).x);
+            row.Row.sizeDelta = new Vector2(width, row.Row.sizeDelta.y);
+            if (row.Help != null)
+            {
+                float helpLeft = Mathf.Max(row.MinHelpLeft, row.Row.anchoredPosition.x + width + helpGap);
+                row.Help.anchoredPosition = new Vector2(helpLeft, row.Help.anchoredPosition.y);
+            }
+        }
+    }
+
+    /// <summary>체크박스 오른쪽에 설명을 답니다. 이름이 길어지면 겹치지 않게 오른쪽으로 밀립니다.</summary>
+    private void CreateToggleHelp(string name, Transform parent, Toggle toggle, float minLeft, float top, string value)
+    {
+        RectTransform help = CreateHelpText(name, parent, minLeft, top, value).rectTransform;
+        int index = m_toggleRows.FindIndex(row => row.Row == toggle.transform);
+        var entry = m_toggleRows[index];
+        m_toggleRows[index] = (entry.Row, entry.Label, help, minLeft);
+    }
+
     /// <summary>기타 탭의 초기화 버튼입니다. 누르면 <paramref name="confirmMessage"/>로 확인 팝업을 띄우고, 초기화를 고르면 <paramref name="action"/>을 실행합니다.</summary>
     private void CreateResetButton(Transform parent, string name, float left, string label, string confirmMessage, System.Action action)
     {
         Button button = CreateButton(
             name,
             parent,
-            new Vector2(left, -360f),
+            new Vector2(left, -394f),
             new Vector2(343f, 71f),
             label,
             36f,
@@ -1204,8 +1254,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         m_settingsBaseline = settingManager.CreateSnapshot();
         m_languageBaseline = GameplayTextLocalization.Language;
         m_crosshairBaseline = settingManager.GetCrosshairSettings();
-        m_displayBaseline = Screen.mainWindowDisplayInfo;
-        m_hasDisplayBaseline = true;
+        m_displayBaseline = CurrentDisplayIndex();
         SyncCombatGeneralSettings(settingManager, true);
         SyncAudioSettings(settingManager);
         SyncDemoResetToggle(settingManager);
@@ -1584,7 +1633,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             return true;
         }
 
-        return m_hasDisplayBaseline && !m_displayBaseline.Equals(Screen.mainWindowDisplayInfo);
+        return IsOnDifferentDisplay();
     }
 
     /// <summary>뒤로가기·ESC로 설정 화면을 나갈 때 부릅니다. 저장하지 않은 변경이 있으면 나가기 전에 확인 팝업을 띄웁니다.</summary>
@@ -2203,6 +2252,21 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         }
     }
 
+    /// <summary>게임 창이 떠 있는 모니터의 순번입니다. 찾지 못하면 -1입니다.</summary>
+    private static int CurrentDisplayIndex()
+    {
+        List<DisplayInfo> displays = new();
+        Screen.GetDisplayLayout(displays);
+        return displays.IndexOf(Screen.mainWindowDisplayInfo);
+    }
+
+    /// <summary>되돌리기 기준과 다른 모니터에 게임 창이 있으면 true입니다. 해상도·주사율 변경은 모니터 변경으로 보지 않습니다.</summary>
+    private bool IsOnDifferentDisplay()
+    {
+        int current = CurrentDisplayIndex();
+        return m_displayBaseline >= 0 && current >= 0 && current != m_displayBaseline;
+    }
+
     private void OnMonitorChanged(int index)
     {
         if (m_isRefreshingVideo || index < 0 || index >= m_displays.Count)
@@ -2210,7 +2274,7 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             return;
         }
 
-        MoveWindowToDisplay(m_displays[index]);
+        MoveWindowToDisplay(index);
     }
 
     /// <summary>
@@ -2220,12 +2284,17 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
     /// 전체 화면이면 모니터 왼쪽 위에, 창 모드면 그 모니터 가운데에 둡니다. Windows/macOS/Linux 빌드에서만 동작하고
     /// 에디터에서는 옮기지 않습니다(Game 뷰는 에디터 창 안에 있어서).
     /// </remarks>
-    private void MoveWindowToDisplay(DisplayInfo display)
+    private void MoveWindowToDisplay(int displayIndex)
     {
-        if (display.Equals(Screen.mainWindowDisplayInfo))
+        // 해상도를 바꾸면 모니터 정보도 달라지므로 옮기기 직전에 다시 읽습니다.
+        List<DisplayInfo> displays = new();
+        Screen.GetDisplayLayout(displays);
+        if (displayIndex < 0 || displayIndex >= displays.Count || displayIndex == CurrentDisplayIndex())
         {
             return;
         }
+
+        DisplayInfo display = displays[displayIndex];
 
 #if UNITY_EDITOR
         Debug.Log($"[GameplayPauseMenu] 에디터에서는 모니터를 옮기지 않습니다. 빌드에서 '{display.name}'(으)로 옮겨집니다.", this);
@@ -2241,6 +2310,9 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
         operation.completed += _ =>
         {
             m_isMovingWindow = false;
+
+            // 전체 화면에서 모니터를 옮기면 Unity가 해상도를 그 모니터 기본값으로 바꾸므로 설정한 해상도를 다시 적용합니다.
+            GameSettingManager.Instance?.ReapplyDisplayModeAfterMove();
             RefreshVideoControls();
         };
 #endif
@@ -2343,13 +2415,12 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
 
         m_cameraKickToggle = CreateToggle("Camera Kick Toggle", parent, 394f, 383f, "카메라 킥 사용");
         m_cameraKickToggle.onValueChanged.AddListener(OnCameraKickChanged);
-        CreateHelpText("Camera Kick Help", parent, 668f, 415f, "끄면 사격 시 카메라 롤·FOV 시각 효과를 표시하지 않습니다.");
+        CreateToggleHelp("Camera Kick Help", parent, m_cameraKickToggle, 668f, 415f, "끄면 사격 시 카메라 롤·FOV 시각 효과를 표시하지 않습니다.");
 
         // Figma 전투 일반 프레임에는 없는 항목이라, 카메라 킥 줄과 같은 모양·간격(70px 아래)으로 둡니다.
         m_aimToggleToggle = CreateToggle("Aim Toggle Toggle", parent, 394f, 453f, "조준(ADS) 토글");
         m_aimToggleToggle.onValueChanged.AddListener(OnAimToggleChanged);
-        float aimHelpLeft = 394f + ((RectTransform)m_aimToggleToggle.transform).sizeDelta.x + 33f;
-        CreateHelpText("Aim Toggle Help", parent, aimHelpLeft, 485f, "켜면 우클릭을 한 번 눌러 조준하고, 다시 누르면 풉니다. 끄면 누르고 있는 동안만 조준합니다.");
+        CreateToggleHelp("Aim Toggle Help", parent, m_aimToggleToggle, 668f, 485f, "켜면 우클릭을 한 번 눌러 조준하고, 다시 누르면 풉니다. 끄면 누르고 있는 동안만 조준합니다.");
 
         RefreshCombatGeneralControls();
         CommitCombatGeneralSettings();
@@ -2628,9 +2699,8 @@ public sealed class GameplayPauseMenuController : MonoBehaviour
             label,
             30f,
             TextAlignmentOptions.Left);
-        float koreanWidth = text.GetPreferredValues(label).x;
-        float englishWidth = text.GetPreferredValues(SettingsMenuText.InEnglish(label)).x;
-        ((RectTransform)toggleObject.transform).sizeDelta = new Vector2(51f + Mathf.Ceil(Mathf.Max(koreanWidth, englishWidth)), 48f);
+        // 클릭 영역은 글자 폭에 맞춥니다. 언어가 바뀔 때도 FitToggleRows에서 다시 맞춥니다.
+        m_toggleRows.Add(((RectTransform)toggleObject.transform, text, null, 0f));
 
         toggle.targetGraphic = background;
         toggle.graphic = checkmark;

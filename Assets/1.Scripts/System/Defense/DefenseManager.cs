@@ -1563,7 +1563,7 @@ public sealed class DefenseManager : CombatSceneManager
                     m_missionTitleOriginalText = missionTitleText.text;
                 }
 
-                if (missionTitleText.text != m_combatMissionTitle)
+                if (GameplayTextLocalization.GetOriginalText(missionTitleText) != m_combatMissionTitle)
                 {
                     missionTitleText.text = m_combatMissionTitle;
                 }
@@ -1576,7 +1576,7 @@ public sealed class DefenseManager : CombatSceneManager
                     m_missionDescriptionOriginalText = m_missionDescriptionText.text;
                 }
 
-                if (m_missionDescriptionText.text != m_combatMissionDescription)
+                if (GameplayTextLocalization.GetOriginalText(m_missionDescriptionText) != m_combatMissionDescription)
                 {
                     m_missionDescriptionText.text = m_combatMissionDescription;
                 }
