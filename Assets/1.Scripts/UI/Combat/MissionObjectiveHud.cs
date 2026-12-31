@@ -42,6 +42,8 @@ public sealed class MissionObjectiveHud : MonoBehaviour
     private RectTransform m_rect;
     private float m_baseWidth = -1.0f;
     private Coroutine m_typing;
+    private string m_fittedTitle;
+    private string m_fittedSubtitle;
 
     private void Reset()
     {
@@ -51,7 +53,19 @@ public sealed class MissionObjectiveHud : MonoBehaviour
     private void Awake()
     {
         ResolveTexts();
+        GameplayTextLocalization.KeepAuthoredSize(m_titleText);
+        GameplayTextLocalization.KeepAuthoredSize(m_subtitleText);
         CacheBaseWidth();
+    }
+
+    private void LateUpdate()
+    {
+        // 언어를 바꾸거나 다른 코드가 문구를 직접 바꿔도 배경이 새 길이를 따라갑니다.
+        if ((m_titleText != null && m_titleText.text != m_fittedTitle)
+            || (m_subtitleText != null && m_subtitleText.text != m_fittedSubtitle))
+        {
+            FitBackground();
+        }
     }
 
     private void OnDisable()
@@ -70,8 +84,8 @@ public sealed class MissionObjectiveHud : MonoBehaviour
         ResolveTexts();
         CacheBaseWidth();
 
-        bool titleChanged = m_titleText != null && !string.IsNullOrEmpty(title) && m_titleText.text != title;
-        bool subtitleChanged = m_subtitleText != null && !string.IsNullOrEmpty(subtitle) && m_subtitleText.text != subtitle;
+        bool titleChanged = m_titleText != null && !string.IsNullOrEmpty(title) && GameplayTextLocalization.GetOriginalText(m_titleText) != title;
+        bool subtitleChanged = m_subtitleText != null && !string.IsNullOrEmpty(subtitle) && GameplayTextLocalization.GetOriginalText(m_subtitleText) != subtitle;
 
         // 같은 문구로 다시 불리면 진행 중인 타이핑을 끊지 않습니다.
         if (!titleChanged && !subtitleChanged)
@@ -183,6 +197,8 @@ public sealed class MissionObjectiveHud : MonoBehaviour
 
     private void FitBackground()
     {
+        m_fittedTitle = m_titleText != null ? m_titleText.text : null;
+        m_fittedSubtitle = m_subtitleText != null ? m_subtitleText.text : null;
         if (m_rect == null || m_baseWidth < 0.0f)
         {
             return;

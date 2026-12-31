@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 
-/// <summary>런타임 설정 화면의 한영 문구와 현재 화면의 텍스트를 연결합니다.</summary>
+/// <summary>런타임 설정 화면의 번역 문구와 현재 화면의 텍스트를 연결합니다. 일본어·중국어 문구는 <see cref="LocalizationTable"/>에서 읽습니다.</summary>
 internal sealed class SettingsMenuText
 {
     private static readonly Dictionary<string, string> English = new()
@@ -31,7 +31,6 @@ internal sealed class SettingsMenuText
         ["모든 설정을 초기화하시겠습니까?"] = "Reset settings to defaults?",
         ["모든 저장내역을 초기화하시겠습니까?"] = "Delete all saved games?",
         ["모든 설정과 저장내역을 초기화하시겠습니까?"] = "Reset settings and delete all saved games?",
-        ["설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 언어와 데모용 초기화 값은 유지됩니다."] = "Reset Settings: Restores and saves default video, audio, combat, and crosshair settings. Keeps language and Demo Reset.",
         ["저장 초기화: 게임 저장 내역(자동 저장 포함)을 지워 처음 게임을 시작하는 상태로 만듭니다. 설정은 그대로입니다."] = "Reset Saves: Deletes all saved games, including autosaves. Keeps your settings.",
         ["전체 초기화: 설정 초기화와 저장 초기화를 함께 진행합니다."] = "Reset All: Resets settings and deletes all saved games.",
         ["저장이 되지 않았습니다. 저장 하시겠습니까?"] = "Save your changes before leaving?",
@@ -105,28 +104,40 @@ internal sealed class SettingsMenuText
         ["나린"] = "Narin",
         ["청솔"] = "Cheongsol",
         ["서하"] = "Seoha",
+        ["설정 초기화: 비디오·오디오·전투·조준선 설정을 처음 값으로 되돌리고 바로 저장합니다. 언어는 유지됩니다."] = "Reset Settings: Restores and saves default video, audio, combat, and crosshair settings. Keeps your language.",
         [DemoTitleReset.ConfirmMessage] = "Reset demo settings and saves while keeping video settings?",
     };
 
-    private readonly List<(TMP_Text Label, string Korean, string English)> m_labels = new();
+    private readonly List<(TMP_Text Label, string Korean)> m_labels = new();
 
     public SettingsLanguage Language { get; private set; }
 
-    public static string InEnglish(string korean)
+    /// <summary>지정한 언어의 문구입니다. 일본어·중국어 번역이 없으면 영어, 영어도 없으면 한국어 원문을 돌려줍니다.</summary>
+    private static string In(SettingsLanguage language, string korean)
     {
+        if (language == SettingsLanguage.Korean || string.IsNullOrEmpty(korean))
+        {
+            return korean;
+        }
+
+        if (LocalizationTable.TryGetMenu(language, LocalizationTable.NormalizeKey(korean), out string value))
+        {
+            return value;
+        }
+
         return English.TryGetValue(korean, out string english) ? english : korean;
     }
 
     public string Translate(string korean)
     {
-        return Language == SettingsLanguage.English ? InEnglish(korean) : korean;
+        return In(Language, korean);
     }
 
     public void Bind(TMP_Text label, string korean)
     {
-        if (English.TryGetValue(korean, out string english))
+        if (English.ContainsKey(korean))
         {
-            m_labels.Add((label, korean, english));
+            m_labels.Add((label, korean));
         }
 
         label.text = Translate(korean);
@@ -143,7 +154,7 @@ internal sealed class SettingsMenuText
         m_labels.RemoveAll(entry => entry.Label == null);
         foreach (var entry in m_labels)
         {
-            entry.Label.text = language == SettingsLanguage.English ? entry.English : entry.Korean;
+            entry.Label.text = Translate(entry.Korean);
         }
 
         return true;

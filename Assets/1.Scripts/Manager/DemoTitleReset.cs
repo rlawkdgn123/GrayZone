@@ -17,6 +17,9 @@ public static class DemoTitleReset
     /// <summary>확인 팝업 문구입니다.</summary>
     public const string ConfirmMessage = "비디오 설정을 유지하고 나머지 설정과 저장내역을 초기화하시겠습니까? (데모 모드)";
 
+    /// <summary>데모용 초기화 기능을 쓸지 정합니다. false면 설정 화면에 토글이 없고, 이전에 켜서 저장한 값도 무시합니다.</summary>
+    public static readonly bool IsAvailable = false;
+
     /// <summary>데모용 초기화가 켜져 있으면 <c>true</c>입니다.</summary>
     public static bool IsEnabled => GameSettingManager.Instance != null && GameSettingManager.Instance.DemoResetOnTitle;
 

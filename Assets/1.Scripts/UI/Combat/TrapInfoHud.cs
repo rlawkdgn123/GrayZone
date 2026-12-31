@@ -160,7 +160,7 @@ public sealed class TrapInfoHud : MonoBehaviour
             m_actionText.gameObject.SetActive(show);
         }
 
-        if (!show || m_actionText.text == label)
+        if (!show || GameplayTextLocalization.GetOriginalText(m_actionText) == label)
         {
             return;
         }
@@ -169,7 +169,7 @@ public sealed class TrapInfoHud : MonoBehaviour
 
         // 가로 레이아웃이 자식 폭을 직접 정하지 않는 설정이어도 글자 폭만큼만 차지하게 맞춥니다.
         RectTransform rect = m_actionText.rectTransform;
-        float width = Mathf.Ceil(m_actionText.GetPreferredValues(label).x);
+        float width = Mathf.Ceil(m_actionText.GetPreferredValues(GameplayTextLocalization.Translate(label)).x);
         rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
     }
 
@@ -348,7 +348,7 @@ public sealed class TrapInfoHud : MonoBehaviour
         }
 
         string text = info.HudDisplayName;
-        if (m_nameText.text != text)
+        if (GameplayTextLocalization.GetOriginalText(m_nameText) != text)
         {
             m_nameText.text = text;
         }
@@ -362,10 +362,11 @@ public sealed class TrapInfoHud : MonoBehaviour
         }
 
         string text = info.HudDescription;
-        if (m_descriptionText.text != text)
+        if (GameplayTextLocalization.GetOriginalText(m_descriptionText) != text)
         {
             m_descriptionText.text = text;
-            FitPanelToDescription(text);
+            // 화면에 나오는 번역문 길이로 재야 긴 문장이 칸을 넘지 않습니다.
+            FitPanelToDescription(GameplayTextLocalization.Translate(text));
         }
     }
 
@@ -397,7 +398,7 @@ public sealed class TrapInfoHud : MonoBehaviour
                 text += $"  <color=#{ColorUtility.ToHtmlStringRGBA(m_insufficientColor)}>{m_insufficientText}</color>";
             }
 
-            if (m_costText.text != text)
+            if (GameplayTextLocalization.GetOriginalText(m_costText) != text)
             {
                 m_costText.text = text;
             }

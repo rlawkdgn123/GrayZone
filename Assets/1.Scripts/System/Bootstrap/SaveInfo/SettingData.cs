@@ -5,6 +5,8 @@ public enum SettingsLanguage
 {
     Korean = 0,
     English = 1,
+    Japanese = 2,
+    ChineseSimplified = 3,
 }
 
 [Serializable]

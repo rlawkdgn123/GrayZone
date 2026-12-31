@@ -296,7 +296,7 @@ public sealed class NpcSpeechBubble : MonoBehaviour
 
             // Leave time to read the last words even when typing uses the whole interval.
             float hideAt = startTime + visibleTime;
-            if (GameplayTextLocalization.Language == SettingsLanguage.English)
+            if (GameplayTextLocalization.IsTranslating)
                 hideAt = Mathf.Max(hideAt, Time.time + Mathf.Min(1.5f, visibleTime));
             while (Time.time < hideAt)
             {

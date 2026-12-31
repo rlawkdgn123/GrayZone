@@ -51,6 +51,9 @@ public sealed class PortraitDialogueWindow : DialogueWindow
     [Tooltip("이름 텍스트입니다. 비어 있으면 'Content/Name'을 찾습니다.")]
     [SerializeField] private TMP_Text m_name;
 
+    /// <summary>보직·이름과 대사 사이에 최소로 둘 간격(px)입니다.</summary>
+    private const float NameToTextGap = 8.0f;
+
     [Header("Fade")]
     [Min(0.0f)]
     [Tooltip("창이 나타나고 사라질 때 페이드 시간(초)입니다. 0이면 바로 켜고 끕니다.")]
@@ -477,7 +480,33 @@ public sealed class PortraitDialogueWindow : DialogueWindow
         if (m_textHeight < 0.0f && m_text != null)
         {
             m_textHeight = m_text.rectTransform.sizeDelta.y;
+            LimitWidthBeforeText(m_role);
+            LimitWidthBeforeText(m_name);
         }
+    }
+
+    /// <summary>
+    /// 보직·이름 칸이 대사 칸을 넘지 않게 오른쪽 끝을 당깁니다. 긴 번역문(Dohyeon 등)은 이 폭에 맞춰 글자가 작아집니다.
+    /// </summary>
+    private void LimitWidthBeforeText(TMP_Text label)
+    {
+        if (label == null)
+        {
+            return;
+        }
+
+        RectTransform rect = label.rectTransform;
+        RectTransform text = m_text.rectTransform;
+        float textLeft = rect.InverseTransformPoint(text.TransformPoint(text.rect.min)).x;
+        float excess = rect.rect.xMax - (textLeft - NameToTextGap);
+        if (excess <= 0.0f || excess >= rect.rect.width)
+        {
+            return;
+        }
+
+        // 왼쪽 끝은 그대로 두고 오른쪽만 줄입니다.
+        rect.sizeDelta -= new Vector2(excess, 0.0f);
+        rect.anchoredPosition -= new Vector2(excess * rect.pivot.x, 0.0f);
     }
 
     private T FindChild<T>(string path) where T : Component

@@ -1,3 +1,4 @@
+using System.Collections;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -103,7 +104,8 @@ public class GameSettingManager : MonoBehaviour
     public bool AimToggleEnabled => currentSettings.aimToggleEnabled;
 
     /// <summary>켜져 있으면 '타이틀로 돌아가기' 때마다 설정과 진행을 처음 상태로 되돌립니다. 설정 화면 기타 탭의 데모용 초기화입니다.</summary>
-    public bool DemoResetOnTitle => currentSettings.demoResetOnTitle;
+    /// <remarks><see cref="DemoTitleReset.IsAvailable"/>이 꺼져 있으면 저장 파일에 켜져 있어도 항상 false입니다.</remarks>
+    public bool DemoResetOnTitle => DemoTitleReset.IsAvailable && currentSettings.demoResetOnTitle;
     public SettingsLanguage Language => currentSettings.language;
 
     /// <summary>조준선 기본값 템플릿입니다. 씬에 지정하지 않았으면 Resources 기본 에셋을 읽습니다. 둘 다 없으면 null입니다.</summary>
@@ -198,6 +200,42 @@ public class GameSettingManager : MonoBehaviour
         ApplyDisplayMode(ResolveScreenMode(currentSettings));
     }
 
+    /// <summary>모니터를 옮긴 뒤 지금 설정된 해상도·주사율·화면 모드를 다시 적용합니다. 설정값은 바꾸지 않습니다.</summary>
+    /// <remarks>전체 화면(독점)은 옮기기가 끝났다고 알린 뒤에도 Unity가 해상도를 한 번 더 바꾸므로 잠깐 기다렸다가 적용합니다.</remarks>
+    public void ReapplyDisplayModeAfterMove()
+    {
+        StartCoroutine(ReapplyAfterDelay());
+    }
+
+    private IEnumerator ReapplyAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(0.5f);
+        ApplyDisplayMode(ResolveScreenMode(currentSettings));
+    }
+
+    /// <summary>Alt+Enter로 전체 화면과 창 모드가 바뀌었으면 설정값을 지금 화면에 맞춥니다. 파일에는 저장하지 않습니다.</summary>
+    public void SyncDisplayModeFromScreen()
+    {
+#if !UNITY_EDITOR
+        bool isFullscreen = Screen.fullScreenMode != FullScreenMode.Windowed;
+        if (isFullscreen == (ScreenMode != FullScreenMode.Windowed))
+        {
+            return;
+        }
+
+        SyncScreenModeWithFullscreen(isFullscreen);
+        if (isFullscreen)
+        {
+            // Alt+Enter는 모니터 기본 해상도로 전체 화면을 만듭니다.
+            Vector2Int size = FitToTargetAspect(Screen.width, Screen.height);
+            currentSettings.width = size.x;
+            currentSettings.height = size.y;
+            currentSettings.refreshRateNumerator = 0;
+            currentSettings.refreshRateDenominator = 1;
+        }
+#endif
+    }
+
     /// <summary>저장된 해상도·주사율과 주어진 화면 모드로 화면을 맞춥니다.</summary>
     /// <remarks>
     /// 해상도는 16:9로 맞춰 적용하고 저장값도 고칩니다. 예전 저장 파일이나 기본값(1024x768 등)이 16:9가 아니어도 화면 비율은 바뀌지 않습니다.
@@ -209,14 +247,59 @@ public class GameSettingManager : MonoBehaviour
         currentSettings.width = size.x;
         currentSettings.height = size.y;
 
+        if (mode == FullScreenMode.Windowed)
+        {
+            size = FitWindowToWorkArea(size);
+
+            // 전체 화면(독점)에서 막 빠져나올 때는 작업 영역이 정확하지 않아, 모니터가 원래 해상도로 돌아온 뒤 한 번 더 맞춥니다.
+            if (Screen.fullScreenMode == FullScreenMode.ExclusiveFullScreen && isActiveAndEnabled)
+            {
+                StartCoroutine(RefitWindowAfterExclusive());
+            }
+        }
+
         if (currentSettings.refreshRateNumerator > 0)
         {
-            Screen.SetResolution(currentSettings.width, currentSettings.height, mode, RefreshRate);
+            Screen.SetResolution(size.x, size.y, mode, RefreshRate);
         }
         else
         {
-            Screen.SetResolution(currentSettings.width, currentSettings.height, mode);
+            Screen.SetResolution(size.x, size.y, mode);
         }
+    }
+
+    private IEnumerator RefitWindowAfterExclusive()
+    {
+        yield return new WaitForSecondsRealtime(1f);
+        if (ScreenMode == FullScreenMode.Windowed && Screen.fullScreenMode == FullScreenMode.Windowed)
+        {
+            ApplyDisplayMode(FullScreenMode.Windowed);
+        }
+    }
+
+    /// <summary>창 모드에서 제목 표시줄까지 모니터 작업 영역 안에 들어가도록 창 크기를 16:9로 줄입니다. 이미 들어가면 그대로입니다.</summary>
+    /// <remarks>
+    /// 모니터와 같은 해상도를 창으로 띄우면 제목 표시줄이 화면 밖으로 나가고 창 안쪽 높이가 잘려 16:9가 깨집니다.
+    /// 저장된 해상도는 바꾸지 않으므로 전체 화면으로 돌아가면 고른 해상도를 그대로 씁니다.
+    /// </remarks>
+    private static Vector2Int FitWindowToWorkArea(Vector2Int size)
+    {
+        DisplayInfo display = Screen.mainWindowDisplayInfo;
+        RectInt workArea = display.workArea;
+        if (workArea.width <= 0 || workArea.height <= 0)
+        {
+            return size;
+        }
+
+        // 전체 화면(독점)에서 막 빠져나온 때는 작업 영역이 이전 해상도 기준으로 들어와 모니터 크기에 맞게 환산합니다.
+        // 작업 표시줄은 가로나 세로 한쪽만 줄이므로, 두 방향이 함께 작을 때만 1보다 커집니다.
+        float modeRatio = Mathf.Max(1f, Mathf.Min((float)display.width / workArea.width, (float)display.height / workArea.height));
+
+        // 창 테두리와 제목 표시줄 크기는 화면 배율에 비례합니다(100%에서 가로 약 16px, 세로 약 40px).
+        float scale = Mathf.Max(1f, Screen.dpi / 96f) * modeRatio;
+        int maxWidth = Mathf.FloorToInt(workArea.width * modeRatio) - Mathf.CeilToInt(16f * scale);
+        int maxHeight = Mathf.FloorToInt(workArea.height * modeRatio) - Mathf.CeilToInt(40f * scale);
+        return size.x <= maxWidth && size.y <= maxHeight ? size : FitToTargetAspect(maxWidth, maxHeight);
     }
 
     /// <summary>화면 모드(전체 화면, 테두리 없는 전체 화면, 창 모드)를 바꿉니다. 해상도는 그대로 둡니다.</summary>
@@ -328,7 +411,7 @@ public class GameSettingManager : MonoBehaviour
 
     public void SetLanguage(SettingsLanguage language)
     {
-        currentSettings.language = language == SettingsLanguage.English ? SettingsLanguage.English : SettingsLanguage.Korean;
+        currentSettings.language = LocalizationTable.Validate(language);
         GameplayTextLocalization.ApplyLanguage(currentSettings.language);
     }
 
@@ -336,7 +419,6 @@ public class GameSettingManager : MonoBehaviour
     public void ApplySettings()
     {
         SetResolution(currentSettings.width, currentSettings.height, currentSettings.fullscreen);
-        SetFullscreen(currentSettings.fullscreen);
         SetVSync(currentSettings.vSync);
         SetTargetFrameRate(currentSettings.targetFrameRate);
         SetMasterVolume(currentSettings.masterVolume);
@@ -510,7 +592,6 @@ public class GameSettingManager : MonoBehaviour
             currentSettings.refreshRateNumerator = snapshot.refreshRateNumerator;
             currentSettings.refreshRateDenominator = snapshot.refreshRateDenominator;
             SetResolution(snapshot.width, snapshot.height, snapshot.fullscreen);
-            SetFullscreen(snapshot.fullscreen);
             SetVSync(snapshot.vSync);
             SetTargetFrameRate(snapshot.targetFrameRate);
         }

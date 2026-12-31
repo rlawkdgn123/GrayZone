@@ -6,10 +6,24 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+/// <summary>
+/// 화면에 표시되는 한국어 TMP 문구를 고른 언어로 바꿉니다. 원문을 기억해 두었다가 언어를 바꾸면 되돌리거나 다시 번역합니다.
+/// </summary>
+/// <remarks>영어 표는 이 파일에, 일본어·중국어 표는 <see cref="LocalizationTable"/>에 있습니다. 번역이 없으면 영어, 영어도 없으면 원문입니다.</remarks>
 internal static class GameplayTextLocalization
 {
     private static readonly Dictionary<string, string> English = new()
     {
+        ["조작법 열기"] = "Open Controls",
+        ["이 게임의 <color=#FFCD29><b>목표</b></color>는 <color=#FFCD29>정해진 시간 동안 몰려오는 적들을 전부 처치</color>하고 <color=#FFCD29>셸터를 지켜내는 것</color>입니다. <b>조작키</b>는 <sprite name=\"Key_H\">를 눌러서 언제든지 <b>확인</b>하실 수 있습니다."] = "Your <color=#FFCD29><b>goal</b></color> is to\n<color=#FFCD29>defeat every enemy that attacks within the time limit</color>\nand <color=#FFCD29>protect the shelter</color>.\n\nPress <sprite name=\"Key_H\"> at any time to view the <b>controls</b>.",
+        ["<color=#FFCD29><b>정비 단계</b></color>에서는 각 <color=#FFCD29><b>정해진 위치</b>에 설치 할 수 있는 <b>함정</b></color>이 표시 됩니다. 설치하고 싶은 함정에 위치해서 <sprite name=\"Key_F\">를 눌러 <sprite name=\"TrapResource\"><color=#FFCD29>자원을 소모하여 <b>설치</b></color> 할 수 있습니다."] = "During the <color=#FFCD29><b>preparation phase</b></color>,\n<color=#FFCD29><b>traps</b> you can build</color> are shown at <color=#FFCD29><b>set locations</b></color>.\n\nStand at a trap and press <sprite name=\"Key_F\">\nto spend <sprite name=\"TrapResource\"><color=#FFCD29>materials and <b>build</b></color> it.",
+        ["보유한 자원을 활용하여 <color=#FFCD29><b>함정</b>을 설치</color>하고 <color=#FFCD29>팀원들의 <b>능력</b>을 이용</color>해 몰려오는 모든 위협을 제거하세요. 모든 정비를 마치셨으면 <sprite name=\"Key_Z\">를 3초간 눌러 시작합니다."] = "Use your materials to <color=#FFCD29>build <b>traps</b></color>\nand <color=#FFCD29>your squad's <b>skills</b></color> to eliminate every threat.\n\nWhen you are ready, hold <sprite name=\"Key_Z\"> for 3 seconds to begin.",
+        ["시작하려면"] = "To start",
+        ["새 게임"] = "New Game",
+        ["불러오기"] = "Load Game",
+        ["설정"] = "Settings",
+        ["크레딧"] = "Credits",
+        ["나가기"] = "Quit",
         ["바로 읽기"] = "Reveal text",
         ["대사 넘기기"] = "Next line",
         ["필요한 제작 아이템은 든든히 챙겨 가"] = "Pack the supplies\nyou'll need.",
@@ -66,7 +80,7 @@ internal static class GameplayTextLocalization
         ["도트딜 데미지 증가"] = "More damage over time",
         ["건강"] = "Healthy",
         ["중상"] = "Severe Injury",
-        ["치명상"] = "Critical Injury",
+        ["치명상"] = "Critical",
         ["알 수 없음"] = "Unknown",
         ["레벨"] = "Level",
         ["최대"] = "Max",
@@ -175,11 +189,11 @@ internal static class GameplayTextLocalization
         ["다음 공세까지"] = "Next Wave",
         ["다음 공세에 대비하십시오"] = "Prepare for the wave.",
         ["다음 페이지로"] = "Next Page",
-        ["데모 종료"] = "End Demo",
+        ["데모 종료"] = "Demo Complete",
         ["마지막 저장 지점 부터"] = "Last Checkpoint",
         ["비어 있음"] = "Empty",
-        ["쉘터로 복귀"] = "To Shelter",
-        ["쉘터로 복귀합니다"] = "Returning to Base",
+        ["쉘터로 복귀"] = "Return",
+        ["쉘터로 복귀합니다"] = "Returning to Shelter",
         ["신속 기동"] = "Rapid Advance",
         ["업그레이드 코스트"] = "Upgrade Cost",
         ["업그레이드 효과"] = "Effect",
@@ -193,7 +207,7 @@ internal static class GameplayTextLocalization
         ["정비 시간"] = "Preparation Time",
         ["정비 시간이 시작됩니다"] = "Preparation has begun.",
         ["정상"] = "Normal",
-        ["타이틀로"] = "Title",
+        ["타이틀로"] = "To Title",
         ["튜토리얼"] = "Tutorial",
         ["팀원 전체의 이동속도와 행동속도를 증가시킵니다"] = "Increases movement and action speed for the whole squad.",
         ["플레이해 주셔서 감사합니다."] = "Thanks for playing.",
@@ -246,18 +260,18 @@ internal static class GameplayTextLocalization
         ["헤헤, 그렇지? 그럼 이제 정비하러 가자!"] = "Heh, right? Now let's get those repairs done!",
         ["확인했어."] = "Copy that.",
         ["효과적이네."] = "That worked.",
-        ["- 다운된 동료에게 다가가 F키를 길게 눌러 구조합니다. - 서하의 스킬로도 구조할 수 있습니다. - 제한 시간 안에 구조하지 못하면 그 동료는 이번 전투에서 이탈합니다."] = "Approach a downed ally and hold F to revive them.\nSeoha's skill can also revive allies.\nIf time runs out, the ally is out of the fight.",
-        ["- 마우스 우클릭으로 조준합니다. - 마우스 좌클릭으로 사격합니다. - 캐릭터마다 특징이 다른 총기를 사용합니다."] = "Right-click to aim.\nLeft-click to fire.\nEach character uses a different weapon.",
-        ["- 목표 지점을 조준하고 Q 또는 E를 눌러 동료에게 위치 사수를 지시합니다. - 조작 중인 캐릭터를 제외한 두 동료에게 각각 지시할 수 있습니다. - 표시된 두 지점에 동료를 한 명씩 배치하세요."] = "Aim at a marker and press Q or E to order an ally to hold there.\nYou can order each of your two allies separately.\nPlace one ally at each marked position.",
-        ["- 방어전은 정비와 전투를 반복하며 진행됩니다. - 전투 시간이 끝나도 남은 적을 모두 처치해야 전투 단계가 끝납니다. - 정문이 파괴되지 않도록 지키세요."] = "Defense alternates between preparation and combat.\nClear all remaining enemies, even after the timer ends.\nKeep the main gate intact.",
-        ["- 정문에 다가가 F키를 누르고 있으면 수리합니다. - 한 번 수리할 때마다 함정 재료 10개를 사용해 내구도를 10%씩 회복합니다."] = "Approach the main gate and hold F to repair it.\nEach repair costs 10 trap materials and restores 10% durability.",
-        ["- 정문은 방어전에서 지켜야 할 대상입니다. - 정문이 파괴되지 않도록 지키는 것이 목표입니다. - 표시된 경로를 따라 정문으로 이동하세요."] = "Your objective is to protect the main gate.\nFollow the marked path to reach it.",
-        ["- 청사진이나 손상된 함정에 다가가 F키로 설치·수리합니다(함정 재료 사용). - 철조망: 적을 느리게 합니다. - 지뢰: 밟은 적 주변에 큰 폭발 피해를 줍니다. - 화염통: 쏘거나 폭발에 휘말리면 불길을 남깁니다. - 가시 함정: 밟은 적을 경직시키고 큰 피해를 줍니다."] = "Hold F near a blueprint or damaged trap to spend trap materials and build or repair it.\nBarbed wire slows enemies. Mines deal heavy blast damage.\nFire barrels leave flames when shot or caught in a blast.\nSpike traps stagger enemies and deal heavy damage.",
-        ["- 키보드 상단 1~3번 키로 조작할 캐릭터를 변경합니다. - 캐릭터마다 사용하는 무기와 스킬이 다릅니다. - 변이체는 유형마다 움직임과 공격 방식이 다릅니다. 유형에 맞는 캐릭터로 바꿔 대응합니다. - 2번을 눌러 청솔로 변경하세요."] = "Press 1–3 to switch characters. Each has unique weapons and skills.\nChoose a character suited to the Mutant you're facing.\nPress 2 to switch to Cheongsol.",
-        ["- C키로 현재 캐릭터의 스킬을 사용합니다. - 스킬은 캐릭터마다 다르며, 쓰고 나면 쿨타임이 지나야 다시 쓸 수 있습니다. - 청솔의 스킬은 범위 피해와 화상을 주는 특수탄 장전입니다."] = "Press C to use the current character's skill.\nSkills differ by character and have a cooldown.\nCheongsol loads special ammo that deals area damage and burns enemies.",
-        ["- G키를 통해 투척물 모드로 전환합니다. - 투척물 모드에서 좌클릭으로 투척합니다. - 투척물 모드에서 마우스 휠 스크롤과 탭 키를 통해 투척물 변경이 가능합니다. - 투척물은 소모품으로, 쉘터 제조실에서 제작하실 수 있습니다."] = "Press G to toggle throwable mode. Left-click to throw.\nUse the mouse wheel or Tab to cycle throwables.\nCraft more throwables in the shelter workshop.",
+        ["- 다운된 동료에게 다가가 F키를 길게 눌러 구조합니다. - 서하의 스킬로도 구조할 수 있습니다. - 제한 시간 안에 구조하지 못하면 그 동료는 이번 전투에서 이탈합니다."] = "- Near a downed ally, <color=#FFCD29>hold</color> <key=F> <color=#FFCD29>to rescue</color> them.<line-height=75px>\n- Seoha's skill can also rescue allies.<line-height=75px>\n- If not rescued in time, the ally is <color=#FFCD29>out</color> of<line-height=55px>\nthis battle.",
+        ["- 마우스 우클릭으로 조준합니다. - 마우스 좌클릭으로 사격합니다. - 캐릭터마다 특징이 다른 총기를 사용합니다."] = "- <color=#FFCD29><font=\"GmarketSansTTFBold SDF\">Right-click</font></color> to <color=#FFCD29><font=\"GmarketSansTTFBold SDF\">aim</font></color>.<line-height=75px>\n- <color=#FFCD29><font=\"GmarketSansTTFBold SDF\">Left-click</font></color> to <color=#FFCD29><font=\"GmarketSansTTFBold SDF\">fire</font></color>.<line-height=75px>\n- <color=#FFCD29>Each character</color> uses a <color=#FFCD29>different weapon</color>.",
+        ["- 목표 지점을 조준하고 Q 또는 E를 눌러 동료에게 위치 사수를 지시합니다. - 조작 중인 캐릭터를 제외한 두 동료에게 각각 지시할 수 있습니다. - 표시된 두 지점에 동료를 한 명씩 배치하세요."] = "- <color=#FFCD29>Aim at a spot</color>, then press <key=Qkey> or <key=Ekey> to<line-height=55px>\norder an ally to <color=#FFCD29>hold position</color>.<line-height=75px>\n- You can give <color=#FFCD29>separate orders</color> to the two allies<line-height=55px>\nyou are not controlling.<line-height=75px>\n- Place one ally at each marked spot.",
+        ["- 방어전은 정비와 전투를 반복하며 진행됩니다. - 전투 시간이 끝나도 남은 적을 모두 처치해야 전투 단계가 끝납니다. - 정문이 파괴되지 않도록 지키세요."] = "- Prep and combat phases alternate.<line-height=75px>\n- When time runs out, <color=#FFCD29>defeat all remaining<line-height=55px>\nenemies to end combat</color>.<line-height=75px>\n- Keep the main gate from being destroyed.",
+        ["- 정문에 다가가 F키를 누르고 있으면 수리합니다. - 한 번 수리할 때마다 함정 재료 10개를 사용해 내구도를 10%씩 회복합니다."] = "- Near the main gate, <color=#FFCD29>hold</color> <key=F> <color=#FFCD29>to repair</color> it.<line-height=75px>\n- <color=#FFCD29>Each repair</color> uses <key=Trap_Resources_icon> <color=#FFCD29>10 trap materials</color> and<line-height=55px>\n<color=#FFCD29>restores 10% durability</color>.",
+        ["- 정문은 방어전에서 지켜야 할 대상입니다. - 정문이 파괴되지 않도록 지키는 것이 목표입니다. - 표시된 경로를 따라 정문으로 이동하세요."] = "- <color=#FFCD29>The main gate is what you must defend</color>.<line-height=75px>\n- Your goal is to keep it from being destroyed.<line-height=75px>\n- Follow the marked path to the main gate.",
+        ["- 청사진이나 손상된 함정에 다가가 F키로 설치·수리합니다(함정 재료 사용). - 철조망: 적을 느리게 합니다. - 지뢰: 밟은 적 주변에 큰 폭발 피해를 줍니다. - 화염통: 쏘거나 폭발에 휘말리면 불길을 남깁니다. - 가시 함정: 밟은 적을 경직시키고 큰 피해를 줍니다."] = "- Hold <key=F> at a blueprint or damaged trap<line-height=55px>\nto <color=#FFCD29>build or repair</color>. (Uses trap materials)<line-height=75px>\n- <font=\"GmarketSansTTFBold SDF\">Barbed Wire</font>: Slows enemies.<line-height=75px>\n- <font=\"GmarketSansTTFBold SDF\">Mine</font>: Heavy blast damage around it.<line-height=75px>\n- <font=\"GmarketSansTTFBold SDF\">Fire Barrel</font>: Leaves flames when hit.<line-height=75px>\n- <font=\"GmarketSansTTFBold SDF\">Spike Trap</font>: Heavy damage and stagger.",
+        ["- 키보드 상단 1~3번 키로 조작할 캐릭터를 변경합니다. - 캐릭터마다 사용하는 무기와 스킬이 다릅니다. - 변이체는 유형마다 움직임과 공격 방식이 다릅니다. 유형에 맞는 캐릭터로 바꿔 대응합니다. - 2번을 눌러 청솔로 변경하세요."] = "- Press <key=1,2,3> to <color=#FFCD29>switch characters</color>.<line-height=75px>\n- Weapons and skills differ by character.<line-height=75px>\n- Mutant types move and attack differently.<line-height=55px>\nSwitch to a character suited to each type.<line-height=75px>\n- Press <key=2key> to <color=#FFCD29>switch to Cheongsol</color>.",
+        ["- C키로 현재 캐릭터의 스킬을 사용합니다. - 스킬은 캐릭터마다 다르며, 쓰고 나면 쿨타임이 지나야 다시 쓸 수 있습니다. - 청솔의 스킬은 범위 피해와 화상을 주는 특수탄 장전입니다."] = "- Press <key=C> to <color=#FFCD29>use your character's skill</color>.<line-height=75px>\n- Each character has a different skill. After use,<line-height=55px>\nit must cool down before you can use it again.<line-height=75px>\n- Cheongsol loads special rounds that deal<line-height=55px>\narea damage and burn enemies.",
+        ["- G키를 통해 투척물 모드로 전환합니다. - 투척물 모드에서 좌클릭으로 투척합니다. - 투척물 모드에서 마우스 휠 스크롤과 탭 키를 통해 투척물 변경이 가능합니다. - 투척물은 소모품으로, 쉘터 제조실에서 제작하실 수 있습니다."] = "- Press <key=G> to <color=#FFCD29>enter or exit throwable mode</color>.<line-height=75px>\n- In throwable mode, <color=#FFCD29>left-click to throw</color>.<line-height=75px>\n- Use the <color=#FFCD29>mouse wheel</color> or <key=Tabkey> to<line-height=55px>\nswitch throwables.<line-height=75px>\n- Throwables are consumable.<line-height=55px>\n<color=#FFCD29>Craft them in the shelter workshop</color>.",
         ["- Q 또는 E를 길게 누르면 해당 동료가 위치 사수를 멈추고 복귀합니다. - CapsLock을 누르면 두 동료를 한 번에 복귀시킵니다."] = "Hold Q or E to recall the corresponding ally.\nPress Caps Lock to recall both allies.",
-        ["- WASD로 이동합니다. - Shift를 누르고 있으면 달립니다. - Ctrl로 앉고, Space로 점프합니다."] = "Use WASD to move. Hold Shift to sprint.\nPress Ctrl to crouch and Space to jump.",
+        ["- WASD로 이동합니다. - Shift를 누르고 있으면 달립니다. - Ctrl로 앉고, Space로 점프합니다."] = "- <key=WASD> to <color=#FFCD29>move</color>.<line-height=75px>\n- Hold <key=Shift> to <color=#FFCD29>sprint</color>.<line-height=75px>\n- <key=Ctrl> to <color=#FFCD29>crouch</color>, <key=Space> to <color=#FFCD29>jump</color>.",
         ["01. 이동"] = "01. Movement",
         ["02. 사격"] = "02. Shooting",
         ["03. 투척물"] = "03. Throwables",
@@ -316,7 +330,7 @@ internal static class GameplayTextLocalization
         ["C를 눌러 스킬을 사용하세요."] = "Press C to use your skill.",
         ["C를 눌러 스킬을 활성화하세요."] = "Press C to activate your skill.",
         ["F를 길게 누르면 안내를 넘깁니다."] = "Hold F to continue.",
-        ["를 길게 누르면 안내를 넘깁니다."] = "— Hold to continue",
+        ["를 길게 누르면 안내를 넘깁니다."] = "Hold to continue",
         ["G키를 눌러 수류탄을 투척하세요"] = "Press G, then left-click to throw a grenade.",
         ["G키를 다시 눌러 투척물을 집어넣으실 수 있습니다."] = "Press G again to put away your throwable.",
         ["Q/E(꾹) 또는 CapsLock으로 동료를 복귀시키세요."] = "Hold Q/E or press Caps Lock to recall allies.",
@@ -348,6 +362,42 @@ internal static class GameplayTextLocalization
         ["감염체가 몰려옵니다. 거점을 지키세요. 라운드가 끝나면 잠시 휴식이 주어집니다."] = "The infected are closing in. Hold your position.\n\nYou'll get a short break between waves.",
         ["적의 진입속도를 늦추고 소량의 데미지를 줍니다"] = "Slows enemies and deals light damage.",
         ["위치 사수(Q,E)"] = "Hold Position (Q, E)",
+        ["투척물이 부족합니다!"] = "Out of throwables!",
+        ["방어선에서 너무 떨어졌어. 복귀하자."] = "We're too far from the line. Let's head back.",
+        ["너무 멀리 온것 같은데? 이러다 혼나겠다..돌아가자!"] = "Did we go too far? We're gonna get in trouble... Let's go back!",
+        ["조금 멀어진 것 같네요, 돌아가야겠어요."] = "We've strayed a little far. We should head back.",
+        ["공세 종료까지"] = "Wave Ends In",
+        ["전투시간"] = "Combat Time",
+        ["휴식시간"] = "Break Time",
+        ["전투가 시작됩니다"] = "Combat has begun.",
+        ["방어전이 종료되었습니다. 귀환하십시오."] = "Defense complete. Return to the shelter.",
+        ["외곽 방어선을 수비하세요"] = "Defend the Perimeter",
+        ["몰려드는 적을 저지하십시오."] = "Hold off the incoming enemies.",
+        ["정문이 손상되고 있습니다."] = "The main gate is taking damage.",
+        ["정문이 곧 무너집니다!"] = "The main gate is about to fall!",
+        ["정문이 파괴되었습니다."] = "The main gate was destroyed.",
+        ["스쿼드 전원이 전투에서 이탈했습니다."] = "The entire squad is out of action.",
+        ["소모 없음"] = "No Cost",
+        ["자원이 부족합니다!"] = "Not enough materials!",
+        ["외곽 방어선이 위험합니다!"] = "The perimeter is in danger!",
+        ["전투이탈"] = "Out",
+        ["부상"] = "Injured",
+        ["화염 탄환"] = "Flame Rounds",
+        ["강력한 화염 탄환을 장전합니다."] = "Loads powerful flame rounds.",
+        ["특수탄 장전 중"] = "Loading Special Rounds",
+        ["응급 치료"] = "First Aid",
+        ["전체 팀원을 회복 또는 구조합니다."] = "Heals or rescues the whole squad.",
+        ["클레이모어"] = "Claymore",
+        ["밟히면 정면으로 폭발해 앞쪽 적에게 피해를 줍니다"] = "Explodes forward when triggered, damaging enemies in front.",
+        ["쏘거나 폭발에 휘말리면 불길을 남깁니다."] = "Leaves flames when shot or caught in an explosion.",
+        ["쏘거나 폭발에 휘말리면 불길을 남깁니다. 받는 사격 피해는 1로 고정됩니다."] = "Leaves flames when shot or caught in an explosion.\nTakes only 1 damage per shot.",
+        ["화염 지대"] = "Fire Zone",
+        ["범위 안에 머무는 적에게 지속 화염 피해를 줍니다"] = "Burns enemies that stay inside the area.",
+        ["밟은 적 주변을 폭발시켜 큰 피해를 줍니다"] = "Explodes when stepped on, dealing heavy area damage.",
+        ["밟은 적에게 경직과 함께 큰 피해를 줍니다."] = "Staggers enemies that step on it and deals heavy damage.",
+        ["획득"] = "Pick Up",
+        ["상호작용"] = "Interact",
+        ["의무실"] = "Infirmary",
         ["25 소모"] = "Costs 25",
         ["설치"] = "Build",
         ["수리"] = "Repair",
@@ -360,6 +410,7 @@ internal static class GameplayTextLocalization
     };
 
     private static readonly Dictionary<TMP_Text, LocalizedLabel> Translated = new();
+    private static readonly HashSet<TMP_Text> KeepsAuthoredSize = new();
     private static readonly (Regex Pattern, string Text)[] Formats =
     {
         (new Regex(@"^을 사용하여 (.+?)(?:을|를) 업그레이드 하시겠어요\?$"), "to upgrade the $1?"),
@@ -382,12 +433,22 @@ internal static class GameplayTextLocalization
         (new Regex(@"^지속 시간\s+([0-9.]+)초$"), "Duration: $1s"),
         (new Regex(@"^쿨타임\s+([0-9.]+\s*/\s*[0-9.]+)초$"), "Cooldown: $1s"),
         (new Regex(@"^위치 사수\(Q,E\)\s+(.+)$"), "Hold Position (Q, E)\n$1"),
+        (new Regex(@"^(\d+) 소모$"), "Costs $1"),
+        (new Regex(@"^(.+) \(일회성\)$"), "$1 (Single Use)"),
+        (new Regex(@"^지속 시간\s+([0-9.]+ / [0-9.]+)초$"), "Duration: $1s"),
+        (new Regex(@"^원격 구조 중\s+([0-9.]+)초$"), "Remote Rescue: $1s"),
+        (new Regex(@"^회복량 ([0-9.]+)% \(구조 시 회복량 ([0-9.]+)\)$"), "Heals $1% ($2 HP on rescue)"),
+        (new Regex(@"^화염 탄환 (\d+ / \d+)$"), "Flame Rounds $1"),
+        (new Regex(@"^\[(.+)\] 튜토리얼 건너뛰기$"), "[$1] Skip Tutorial"),
+        (new Regex(@"^\[([^\]]+)\] (화염 탄환|신속 기동|응급 치료)$"), "[$1] $2"),
+        (new Regex(@"^(.+) x(\d+) 획득$"), "Pick up $1 ×$2"),
+        (new Regex(@"^(.+) 획득$"), "Pick up $1"),
+        (new Regex(@"^(.+?) <color=#([0-9A-Fa-f]{8})>(.+)</color>$"), "$1  <color=#$2>$3</color>"),
     };
 
-    private static readonly Regex Whitespace = new(@"\s+");
     private static readonly Regex Hangul = new("[가-힣]");
-    private static bool s_english;
-    private static SettingsLanguage s_requestedLanguage;
+    private static readonly Regex LineHeightPrefix = new(@"^<line-height=[^>]*>");
+    private static SettingsLanguage s_language;
 
     private sealed class LocalizedLabel
     {
@@ -416,7 +477,10 @@ internal static class GameplayTextLocalization
 
     internal static event System.Action<SettingsLanguage> LanguageChanged;
 
-    internal static SettingsLanguage Language => s_english ? SettingsLanguage.English : SettingsLanguage.Korean;
+    internal static SettingsLanguage Language => s_language;
+
+    /// <summary>한국어 원문을 그대로 보여 주는 상태가 아니면 true입니다.</summary>
+    internal static bool IsTranslating => s_language != SettingsLanguage.Korean;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Initialize()
@@ -427,8 +491,20 @@ internal static class GameplayTextLocalization
         UnityEngine.SceneManagement.SceneManager.sceneUnloaded += OnSceneUnloaded;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
         UnityEngine.SceneManagement.SceneManager.sceneLoaded += OnSceneLoaded;
-        s_requestedLanguage = SettingsLanguage.Korean;
-        SetEffectiveLanguage(false);
+        Application.quitting -= StopListening;
+        Application.quitting += StopListening;
+        KeepsAuthoredSize.Clear();
+        Translated.Clear();
+        s_language = SettingsLanguage.Korean;
+    }
+
+    /// <summary>재생이 끝나면 번역을 멈춥니다.</summary>
+    /// <remarks>에디터에서는 재생을 멈춰도 정적 이벤트가 남습니다. 해제하지 않으면 편집 중인 씬의 원문이 번역문으로 바뀝니다.</remarks>
+    private static void StopListening()
+    {
+        TMPro_EventManager.TEXT_CHANGED_EVENT.Remove(OnTextChanged);
+        UnityEngine.SceneManagement.SceneManager.sceneUnloaded -= OnSceneUnloaded;
+        UnityEngine.SceneManagement.SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -478,27 +554,33 @@ internal static class GameplayTextLocalization
 
     internal static string Translate(string text)
     {
-        if (!s_english || string.IsNullOrEmpty(text) || !Hangul.IsMatch(text))
+        if (!IsTranslating || string.IsNullOrEmpty(text) || !Hangul.IsMatch(text))
         {
             return text;
         }
 
-        string key = Whitespace.Replace(text.Trim(), " ");
-        if (English.TryGetValue(key, out string value))
+        string key = LocalizationTable.NormalizeKey(text);
+        if (TryLookup(key, out string value))
         {
             return value;
         }
 
-        foreach (var format in Formats)
+        for (int formatIndex = 0; formatIndex < Formats.Length; formatIndex++)
         {
+            var format = Formats[formatIndex];
             Match match = format.Pattern.Match(key);
             if (match.Success)
             {
-                string translated = match.Result(format.Text);
+                string template = LocalizationTable.TryGetFormat(s_language, formatIndex, out string localizedFormat)
+                    ? localizedFormat
+                    : format.Text;
+                string translated = match.Result(template);
                 for (int i = 1; i < match.Groups.Count; i++)
                 {
+                    // "25 소모 + 경고"처럼 이어 붙인 문구는 조각마다 다시 번역합니다.
                     string part = match.Groups[i].Value;
-                    if (English.TryGetValue(part, out string localizedPart))
+                    string localizedPart = Translate(part);
+                    if (localizedPart != part)
                     {
                         translated = translated.Replace(part, localizedPart);
                     }
@@ -510,38 +592,39 @@ internal static class GameplayTextLocalization
         return text;
     }
 
-    internal static void ApplyLanguage(SettingsLanguage language)
+    private static bool TryLookup(string key, out string value)
     {
-        s_requestedLanguage = language;
-        SetEffectiveLanguage(language == SettingsLanguage.English && SceneTransitionController.IsEnglishBackupScene(SceneManager.GetActiveScene()));
+        return LocalizationTable.TryGetGameplay(s_language, key, out value) || English.TryGetValue(key, out value);
     }
 
-    private static void SetEffectiveLanguage(bool english)
+    /// <summary>언어를 바꾸고 지금 떠 있는 문구를 모두 다시 표시합니다.</summary>
+    internal static void ApplyLanguage(SettingsLanguage language)
     {
-        if (s_english == english)
+        language = LocalizationTable.Validate(language);
+        if (s_language == language)
         {
             return;
         }
 
-        s_english = english;
-        if (!english)
+        // 다른 번역에서 바로 바꿀 때도 한국어 원문에서 다시 번역하도록 먼저 되돌립니다.
+        foreach (var binding in Translated)
         {
-            foreach (var binding in Translated)
+            if (binding.Key == null)
             {
-                if (binding.Key == null)
-                {
-                    continue;
-                }
-
-                binding.Value.RestoreLayout(binding.Key);
-                if (binding.Key.text == binding.Value.Displayed)
-                {
-                    binding.Key.text = binding.Value.Original;
-                }
+                continue;
             }
-            Translated.Clear();
+
+            binding.Value.RestoreLayout(binding.Key);
+            if (binding.Key.text == binding.Value.Displayed)
+            {
+                binding.Key.text = binding.Value.Original;
+            }
         }
-        else
+
+        Translated.Clear();
+        s_language = language;
+        LocalizationFonts.Apply(language);
+        if (IsTranslating)
         {
             RefreshLabels();
         }
@@ -551,13 +634,7 @@ internal static class GameplayTextLocalization
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        bool english = s_requestedLanguage == SettingsLanguage.English &&
-            SceneTransitionController.IsEnglishBackupScene(mode == LoadSceneMode.Single ? scene : SceneManager.GetActiveScene());
-        if (english != s_english)
-        {
-            SetEffectiveLanguage(english);
-        }
-        else if (english)
+        if (IsTranslating)
         {
             RefreshLabels();
         }
@@ -573,14 +650,21 @@ internal static class GameplayTextLocalization
 
     private static void OnTextChanged(Object sender)
     {
-        if (s_english && sender is TMP_Text label && label != null)
+        if (Application.isPlaying && IsTranslating && sender is TMP_Text label && label != null)
         {
+            string before = label.text;
             UpdateText(label);
+            if (label.text != before)
+            {
+                // 매 프레임 원문을 다시 쓰는 라벨도 이번 프레임부터 번역문으로 그립니다. 하지 않으면 원문이 화면에 남습니다.
+                label.ForceMeshUpdate();
+            }
         }
     }
 
     private static void OnSceneUnloaded(UnityEngine.SceneManagement.Scene scene)
     {
+        KeepsAuthoredSize.RemoveWhere(label => label == null);
         if (Translated.Count == 0)
         {
             return;
@@ -621,6 +705,20 @@ internal static class GameplayTextLocalization
         label.maxVisibleCharacters = int.MaxValue;
     }
 
+    /// <summary>글자 길이에 맞춰 배경이 늘어나는 문구는 번역문이 길어도 글자 크기를 줄이지 않습니다.</summary>
+    internal static void KeepAuthoredSize(TMP_Text label)
+    {
+        if (label == null || !KeepsAuthoredSize.Add(label))
+        {
+            return;
+        }
+
+        if (Translated.TryGetValue(label, out var binding))
+        {
+            binding.RestoreLayout(label);
+        }
+    }
+
     internal static string GetOriginalText(TMP_Text label)
     {
         return Translated.TryGetValue(label, out var binding) && label.text == binding.Displayed
@@ -636,19 +734,31 @@ internal static class GameplayTextLocalization
             return;
         }
 
+        // 튜토리얼 본문은 번역표의 원문 앞에 줄 간격 태그가 붙어 있습니다. 태그를 떼고 번역한 뒤 다시 붙입니다.
+        Match lineHeight = LineHeightPrefix.Match(original ?? string.Empty);
+        if (lineHeight.Success && Translate(original) == original)
+        {
+            SetText(label, original.Substring(lineHeight.Length), fitToBounds: false, prefix: lineHeight.Value);
+            return;
+        }
+
         SetText(label, original);
     }
 
     internal static void SetText(TMP_Text label, string original, string englishSource = null, bool fitToBounds = true, string prefix = "")
     {
         string localized = Translate(englishSource ?? original);
-        if (englishSource != null && (!s_english || localized == englishSource))
+        if (englishSource != null && (!IsTranslating || localized == englishSource))
         {
             localized = original;
         }
 
-        original = prefix + original;
-        localized = prefix + localized;
+        SetTranslated(label, prefix + original, prefix + localized, fitToBounds);
+    }
+
+    /// <summary>이미 번역을 마친 문구를 표시합니다. 언어를 바꾸면 <paramref name="original"/>로 되돌립니다.</summary>
+    internal static void SetTranslated(TMP_Text label, string original, string localized, bool fitToBounds = true)
+    {
         Translated.TryGetValue(label, out LocalizedLabel binding);
         binding?.RestoreLayout(label);
         if (localized == original)
@@ -665,7 +775,7 @@ internal static class GameplayTextLocalization
         label.text = localized;
 
         // Keep the authored font and maximum size. Only fit translated labels whose text exceeds their bounds.
-        if (!fitToBounds || label.enableAutoSizing || label.font == null)
+        if (!fitToBounds || KeepsAuthoredSize.Contains(label) || label.enableAutoSizing || label.font == null)
         {
             return;
         }

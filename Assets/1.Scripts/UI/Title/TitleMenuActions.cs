@@ -79,38 +79,11 @@ public sealed class TitleMenuActions : MonoBehaviour
 
         RefreshLoadButton();
         SaveFilePaths.GameSavesDeleted += RefreshLoadButton;
-        GameplayTextLocalization.LanguageChanged += RefreshMenuLanguage;
-    }
-
-    private void Start()
-    {
-        RefreshMenuLanguage(GameplayTextLocalization.Language);
     }
 
     private void OnDestroy()
     {
         SaveFilePaths.GameSavesDeleted -= RefreshLoadButton;
-        GameplayTextLocalization.LanguageChanged -= RefreshMenuLanguage;
-    }
-
-    private void RefreshMenuLanguage(SettingsLanguage language)
-    {
-        if (!SceneTransitionController.IsEnglishBackupScene(gameObject.scene))
-            return;
-
-        bool english = language == SettingsLanguage.English;
-        SetLabel(m_newGameButton, english ? NewGameButtonName : "새 게임");
-        SetLabel(m_loadGameButton, english ? LoadGameButtonName : "불러오기");
-        SetLabel(m_settingsButton, english ? SettingsButtonName : "설정");
-        SetLabel(m_quitButton, english ? QuitButtonName : "나가기");
-    }
-
-    internal static void SetLabel(Button button, string label)
-    {
-        if (button != null && button.GetComponentInChildren<TMP_Text>(true) is TMP_Text text)
-        {
-            text.text = label;
-        }
     }
 
     /// <summary>저장 파일이 없으면 불러오기 버튼을 막습니다. 설정 화면에서 저장을 초기화하면 다시 부릅니다.</summary>

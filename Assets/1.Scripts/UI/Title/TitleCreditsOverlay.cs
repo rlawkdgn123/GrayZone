@@ -44,8 +44,6 @@ public sealed class TitleCreditsOverlay : MonoBehaviour
         }
 
         m_overlayRoot.SetActive(false);
-        GameplayTextLocalization.LanguageChanged += RefreshLanguage;
-        RefreshLanguage(GameplayTextLocalization.Language);
         if (m_openButton != null)
         {
             m_openButton.onClick.RemoveListener(Open);
@@ -57,21 +55,6 @@ public sealed class TitleCreditsOverlay : MonoBehaviour
             m_backButton.onClick.RemoveListener(Close);
             m_backButton.onClick.AddListener(Close);
         }
-    }
-
-    private void OnDestroy()
-    {
-        GameplayTextLocalization.LanguageChanged -= RefreshLanguage;
-    }
-
-    private void RefreshLanguage(SettingsLanguage language)
-    {
-        if (!SceneTransitionController.IsEnglishBackupScene(gameObject.scene))
-            return;
-
-        bool english = language == SettingsLanguage.English;
-        TitleMenuActions.SetLabel(m_openButton, english ? "Credits" : "크레딧");
-        TitleMenuActions.SetLabel(m_backButton, english ? "Back" : "돌아가기");
     }
 
     private void Update()

@@ -17,8 +17,8 @@ using UnityEditor;
 /// 이 컴포넌트가 들어 있는 공용 프리팹은 필드 씬 시작 시 <see cref="FieldSceneDataManager"/>가 생성하며,
 /// 생성된 뒤 주변 런타임 컴포넌트를 자동 탐색합니다. 씬에 직접 배치해도 동작합니다.
 /// 개발 모드 자체는 <see cref="GameManager"/>가 소유하고 이 트레이너는 <see cref="GameDevMode"/>를 읽기만 합니다.
-/// 동작 여부는 <see cref="GameDevMode.DebugFeaturesEnabled"/>가 정합니다. Editor와 Development Build에서 살아 있고,
-/// 정식 빌드에서는 개발 모드가 켜져 있어도 창이 열리지 않습니다.
+/// 일반 필드에서는 <see cref="GameDevMode.DebugFeaturesEnabled"/>가 동작 여부를 정합니다. 독립형
+/// <see cref="ShootingTestSceneManager"/> 씬은 GameManager를 연결하지 않으므로 자체 TrainerEnabled 값으로 동작합니다.
 /// IMGUI(OnGUI) 기반이라 별도의 uGUI 연결은 필요 없습니다.
 /// </para>
 /// <para>
@@ -218,6 +218,16 @@ public class RuntimeDebugTrainer : MonoBehaviour
     private readonly List<EnemyController> m_enemyTemplateChoices = new List<EnemyController>();
     private int m_enemyTemplateIndex = -1;
 
+    [Header("Training Dummies")]
+    [Tooltip("고정 더미로 생성할 X Bot 훈련용 프리팹입니다.")]
+    [SerializeField] private GameObject m_xBotDummyPrefab;
+
+    [Tooltip("고정 더미로 생성할 Y Bot 훈련용 프리팹입니다.")]
+    [SerializeField] private GameObject m_yBotDummyPrefab;
+
+    private int m_dummyTypeIndex;
+    private static readonly string[] DummyTypeNames = { "선택한 적", "X Bot", "Y Bot" };
+
     private GUIStyle m_titleStyle;
     protected GUIStyle m_headerStyle;
 
@@ -322,7 +332,7 @@ public class RuntimeDebugTrainer : MonoBehaviour
 
     private void Update()
     {
-        if (!m_trainerEnabled || !GameDevMode.DebugFeaturesEnabled || !IsSupportedScene())
+        if (!m_trainerEnabled || !AreDebugFeaturesAvailable() || !IsSupportedScene())
         {
             if (m_open)
             {
@@ -502,7 +512,20 @@ public class RuntimeDebugTrainer : MonoBehaviour
     /// </remarks>
     protected virtual bool IsSupportedScene()
     {
-        return TryResolveSceneInputModeController() && CombatSceneManager.Instance is FieldManager;
+        return TryResolveSceneInputModeController()
+               && (CombatSceneManager.Instance is FieldManager
+                   || CombatSceneManager.Instance is ShootingTestSceneManager);
+    }
+
+    /// <summary>현재 씬에서 런타임 트레이너 기능을 사용할 수 있는지 확인합니다.</summary>
+    /// <remarks>
+    /// 일반 전투 씬은 전역 개발 모드를 따릅니다. ShootingTest는 다른 게임 시스템을 엮지 않는 것이 목적이라
+    /// GameManager 없이도 씬에 직접 배치된 트레이너를 쓸 수 있게 예외로 둡니다.
+    /// </remarks>
+    private static bool AreDebugFeaturesAvailable()
+    {
+        return GameDevMode.DebugFeaturesEnabled
+               || CombatSceneManager.Instance is ShootingTestSceneManager;
     }
 
     /// <summary>씬 컨트롤러를 찾았는지 확인합니다. 파생 트레이너가 자기 씬 판정에 씁니다.</summary>
@@ -782,7 +805,7 @@ public class RuntimeDebugTrainer : MonoBehaviour
     private void OnGUI()
     {
         // 작전 실패·귀환 오버레이가 떠 있으면 그리지 않습니다. 전역 스킨을 바꾸기 전에 빠져나가므로 되돌릴 것도 없습니다.
-        if (!m_trainerEnabled || !GameDevMode.DebugFeaturesEnabled || MissionOverlayVisibility.IsShown)
+        if (!m_trainerEnabled || !AreDebugFeaturesAvailable() || MissionOverlayVisibility.IsShown)
         {
             return;
         }
@@ -1310,14 +1333,28 @@ public class RuntimeDebugTrainer : MonoBehaviour
             return;
         }
 
-        GUILayout.Label("사격 범위 표시 (Scene 뷰 / Gizmos 켠 Game 뷰)", m_headerStyle);
+        GUILayout.Label("사격 시각화 (Scene 뷰 / Gizmos 켠 Game 뷰)", m_headerStyle);
+
+        AimController[] aims = FindObjectsByType<AimController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Gun[] guns = FindObjectsByType<Gun>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("시각화 전체 켜기"))
+        {
+            SetShotVisualization(aims, guns, true);
+        }
+        if (GUILayout.Button("시각화 전체 끄기"))
+        {
+            SetShotVisualization(aims, guns, false);
+        }
+        GUILayout.EndHorizontal();
 
         if (weapon != null)
         {
             bool shotRay = GUILayout.Toggle(weapon.DebugDrawShotRay, " 발사 레이 (총구→탄착점, 1초)");
             if (shotRay != weapon.DebugDrawShotRay)
             {
-                foreach (Gun gun in FindObjectsByType<Gun>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                foreach (Gun gun in guns)
                 {
                     gun.DebugDrawShotRay = shotRay;
                 }
@@ -1328,8 +1365,6 @@ public class RuntimeDebugTrainer : MonoBehaviour
         {
             return;
         }
-
-        AimController[] aims = FindObjectsByType<AimController>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 
         bool hitscanRay = GUILayout.Toggle(aim.HitscanDebugRayEnabled, " 조준 히트스캔 레이 (총구→조준 탄착점)");
         if (hitscanRay != aim.HitscanDebugRayEnabled)
@@ -1356,6 +1391,72 @@ public class RuntimeDebugTrainer : MonoBehaviour
             {
                 other.SetDrawCameraForwardRay(forwardRay);
             }
+        }
+
+        bool hitCollider = GUILayout.Toggle(aim.DrawAimHitCollider, " 조준 충돌 콜라이더 외곽 (주황)");
+        if (hitCollider != aim.DrawAimHitCollider)
+        {
+            foreach (AimController other in aims)
+            {
+                other.SetDrawAimHitCollider(hitCollider);
+            }
+        }
+
+        bool lookPoint = GUILayout.Toggle(aim.DrawLookPointSphere, " 지향점 (초록 구체)");
+        if (lookPoint != aim.DrawLookPointSphere)
+        {
+            foreach (AimController other in aims)
+            {
+                other.SetDrawLookPointSphere(lookPoint);
+            }
+        }
+
+        bool aimPoint = GUILayout.Toggle(aim.DrawAimPointSphere, " 조준점 (하늘색 구체)");
+        if (aimPoint != aim.DrawAimPointSphere)
+        {
+            foreach (AimController other in aims)
+            {
+                other.SetDrawAimPointSphere(aimPoint);
+            }
+        }
+
+        bool impactPoint = GUILayout.Toggle(aim.DrawImpactPointSphere, " 예상 탄착점 (자홍 구체)");
+        if (impactPoint != aim.DrawImpactPointSphere)
+        {
+            foreach (AimController other in aims)
+            {
+                other.SetDrawImpactPointSphere(impactPoint);
+            }
+        }
+
+        bool impactMarker = GUILayout.Toggle(aim.ImpactMarkerEnabled, " 실제 발사 탄착 마커 (일정 시간 유지)");
+        if (impactMarker != aim.ImpactMarkerEnabled)
+        {
+            foreach (AimController other in aims)
+            {
+                other.SetImpactMarkerEnabled(impactMarker);
+            }
+        }
+    }
+
+    /// <summary>모든 캐릭터와 무기의 사격 시각화 토글을 한 번에 맞춥니다.</summary>
+    private static void SetShotVisualization(AimController[] aims, Gun[] guns, bool enabled)
+    {
+        foreach (Gun gun in guns)
+        {
+            gun.DebugDrawShotRay = enabled;
+        }
+
+        foreach (AimController aim in aims)
+        {
+            aim.SetDrawHitscanDebugRay(enabled);
+            aim.SetDrawAimTraceLine(enabled);
+            aim.SetDrawCameraForwardRay(enabled);
+            aim.SetDrawAimHitCollider(enabled);
+            aim.SetDrawLookPointSphere(enabled);
+            aim.SetDrawAimPointSphere(enabled);
+            aim.SetDrawImpactPointSphere(enabled);
+            aim.SetImpactMarkerEnabled(enabled);
         }
     }
 
@@ -2397,8 +2498,14 @@ public class RuntimeDebugTrainer : MonoBehaviour
 
     protected void DrawEnemySpawnSection()
     {
-        int enemyCount = FindObjectsByType<EnemyController>(FindObjectsSortMode.None).Length;
-        GUILayout.Label($"■ 좀비 스폰 (현재 적 {enemyCount}마리)", m_headerStyle);
+        int dummyCount = FindObjectsByType<RuntimeDebugEnemyDummy>(FindObjectsSortMode.None).Length;
+        int enemyCount = 0;
+        foreach (EnemyController enemy in FindObjectsByType<EnemyController>(FindObjectsSortMode.None))
+        {
+            if (enemy.GetComponent<RuntimeDebugEnemyDummy>() == null)
+                enemyCount++;
+        }
+        GUILayout.Label($"■ 좀비 스폰 (일반 적 {enemyCount} / 고정 더미 {dummyCount})", m_headerStyle);
 
         GUILayout.BeginHorizontal();
         GUILayout.Label("원본", GUILayout.Width(40));
@@ -2455,9 +2562,33 @@ public class RuntimeDebugTrainer : MonoBehaviour
         {
             SpawnEnemies(GetPlayerFrontPosition(), m_spawnCount);
         }
-        if (GUILayout.Button("모든 적 제거"))
+        if (GUILayout.Button("일반 적 모두 처치"))
         {
             KillAllEnemies();
+        }
+        GUILayout.EndHorizontal();
+
+        if (m_xBotDummyPrefab != null && m_yBotDummyPrefab != null)
+        {
+            GUILayout.Label("고정 더미 종류");
+            m_dummyTypeIndex = GUILayout.Toolbar(m_dummyTypeIndex, DummyTypeNames);
+        }
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button("좌표에 고정 더미"))
+        {
+            if (TryParseSpawnPosition(out Vector3 position))
+            {
+                SpawnEnemyDummies(position, m_spawnCount);
+            }
+        }
+        if (GUILayout.Button("플레이어 앞에 고정 더미"))
+        {
+            SpawnEnemyDummies(GetPlayerFrontPosition(), m_spawnCount);
+        }
+        if (GUILayout.Button("고정 더미 전부 제거"))
+        {
+            RemoveAllEnemyDummies();
         }
         GUILayout.EndHorizontal();
     }
@@ -2504,7 +2635,21 @@ public class RuntimeDebugTrainer : MonoBehaviour
     /// <summary>씬의 기존 좀비를 원본 삼아 지정 위치에 지정 마리 수만큼 복제 스폰합니다.</summary>
     private void SpawnEnemies(Vector3 origin, int count)
     {
-        GameObject template = ResolveEnemyTemplate();
+        SpawnEnemies(origin, count, false);
+    }
+
+    /// <summary>씬의 기존 좀비를 원본 삼아 움직이지 않고 죽지 않는 사격 더미를 생성합니다.</summary>
+    private void SpawnEnemyDummies(Vector3 origin, int count)
+    {
+        SpawnEnemies(origin, count, true);
+    }
+
+    /// <summary>씬의 기존 좀비를 원본 삼아 일반 적 또는 고정 사격 더미를 생성합니다.</summary>
+    private void SpawnEnemies(Vector3 origin, int count, bool asDummy)
+    {
+        GameObject template = asDummy && m_dummyTypeIndex == 1 ? m_xBotDummyPrefab
+            : asDummy && m_dummyTypeIndex == 2 ? m_yBotDummyPrefab
+            : ResolveEnemyTemplate();
         if (template == null)
         {
             Debug.LogWarning("[RuntimeDebugTrainer] 스폰할 좀비 원본(EnemyController)을 씬에서 찾지 못했습니다.");
@@ -2526,8 +2671,13 @@ public class RuntimeDebugTrainer : MonoBehaviour
             }
 
             GameObject spawned = Instantiate(template, spawnPosition, template.transform.rotation);
-            spawned.name = "Enemy(Trainer)";
+            spawned.name = asDummy ? $"EnemyDummy(Trainer) - {template.name}" : "Enemy(Trainer)";
             spawned.SetActive(true);
+
+            if (asDummy)
+            {
+                spawned.AddComponent<RuntimeDebugEnemyDummy>().Initialize();
+            }
         }
     }
 
@@ -2595,6 +2745,7 @@ public class RuntimeDebugTrainer : MonoBehaviour
             // 트레이너가 보관 중인 원본 사본과 스폰 결과물은 후보에서 뺍니다. 사본의 사본이 쌓이는 걸 막기 위함입니다.
             string name = enemy.gameObject.name;
             if (name.StartsWith("Enemy(Trainer)", StringComparison.Ordinal)
+                || name.StartsWith("EnemyDummy(Trainer)", StringComparison.Ordinal)
                 || name.StartsWith("EnemyTemplate(Trainer)", StringComparison.Ordinal))
             {
                 continue;
@@ -2668,7 +2819,25 @@ public class RuntimeDebugTrainer : MonoBehaviour
     {
         foreach (EnemyHealth enemyHealth in FindObjectsByType<EnemyHealth>(FindObjectsSortMode.None))
         {
+            if (enemyHealth.GetComponent<RuntimeDebugEnemyDummy>() != null)
+            {
+                continue;
+            }
+
             enemyHealth.TakeDamage(DamageInfo.Debug(int.MaxValue, "RuntimeDebugTrainer.KillAllEnemies"));
+        }
+    }
+
+    /// <summary>트레이너가 생성한 고정 사격 더미만 즉시 제거합니다.</summary>
+    private void RemoveAllEnemyDummies()
+    {
+        foreach (RuntimeDebugEnemyDummy dummy in
+                 FindObjectsByType<RuntimeDebugEnemyDummy>(FindObjectsSortMode.None))
+        {
+            if (dummy != null)
+            {
+                Destroy(dummy.gameObject);
+            }
         }
     }
 
