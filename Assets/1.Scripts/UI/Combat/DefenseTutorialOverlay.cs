@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -70,6 +72,16 @@ public class DefenseTutorialOverlay : MonoBehaviour
 
     /// <summary>프리팹 인스턴스 안의 넘김 키 게이지 채움 링입니다. 없으면 null입니다.</summary>
     private Image m_overrideGaugeFill;
+    private static readonly Regex KeyIconTag = new("<key=([^>]+)>");
+
+    /// <summary>글자 기준선에서 키 이미지 가운데까지의 높이입니다(글자 크기 대비). 대문자 높이의 절반입니다.</summary>
+    private const float KeyIconCenterRatio = 0.35f;
+
+    /// <summary>키 이미지와 옆 글자 사이 간격(px)입니다.</summary>
+    private const float KeyIconGap = 6.0f;
+
+    /// <summary>번역한 제목이 쓸 수 있는 너비(px)입니다. 원문 길이에 맞춘 좁은 칸이면 창마다 제목 크기가 달라집니다.</summary>
+    private const float TranslatedTitleWidth = 543.0f;
     private TutorialPage? m_overridePage;
     private (TMP_Text Label, string Text) m_overrideTitle;
     private (TMP_Text Label, string Text) m_overrideBody;
@@ -77,6 +89,12 @@ public class DefenseTutorialOverlay : MonoBehaviour
     private Transform m_overrideKeyIcons;
     private bool m_overrideIconsVisible;
     private TextWrappingModes m_overrideBodyWrapping;
+    private float m_overrideBodyWidth;
+    private (Vector2 Position, Vector2 Size) m_overrideTitleRect;
+    private RectTransform m_overrideHintIcon;
+    private Vector2 m_overrideHintPosition;
+    private Vector2 m_overrideHintIconPosition;
+    private readonly List<(RectTransform Icon, Vector2 Position, bool Active)> m_overrideIcons = new();
 
     /// <summary>압축 표시 중인지 여부입니다.</summary>
     private bool m_isCompact;
@@ -191,8 +209,11 @@ public class DefenseTutorialOverlay : MonoBehaviour
         m_overrideBody = CaptureText(root, BodyName);
         m_overrideHint = CaptureText(root, HintName);
         m_overrideBodyWrapping = m_overrideBody.Label != null ? m_overrideBody.Label.textWrappingMode : TextWrappingModes.NoWrap;
+        m_overrideBodyWidth = m_overrideBody.Label != null ? m_overrideBody.Label.rectTransform.sizeDelta.x : 0.0f;
         m_overrideKeyIcons = FindDescendant<Transform>(root, "KeyIcons");
         m_overrideIconsVisible = m_overrideKeyIcons != null && m_overrideKeyIcons.gameObject.activeSelf;
+        CaptureKeyIcons();
+        CaptureTitleAndHint(root);
         RefreshLanguage(GameplayTextLocalization.Language);
     }
 
@@ -215,21 +236,174 @@ public class DefenseTutorialOverlay : MonoBehaviour
 
         TutorialPage page = m_overridePage.Value;
         bool replaceBody = language != SettingsLanguage.Korean && GameplayTextLocalization.Translate(page.Body) != page.Body;
-        if (m_overrideKeyIcons != null)
-        {
-            // 본문에 배치된 아이콘 자리는 번역문에서 키 이름으로 읽힙니다. 하단 넘김 키와 게이지는 공용입니다.
-            m_overrideKeyIcons.gameObject.SetActive(m_overrideIconsVisible && !replaceBody);
-        }
+        RestoreKeyIcons();
         if (m_overrideBody.Label != null)
         {
             m_overrideBody.Label.textWrappingMode = replaceBody ? TextWrappingModes.Normal : m_overrideBodyWrapping;
+
+            // 원문 길이에 맞춘 좁은 칸이면 번역문이 일찍 줄바꿈됩니다. 창 오른쪽에도 왼쪽과 같은 여백만 남기고 넓힙니다.
+            RectTransform body = m_overrideBody.Label.rectTransform;
+            float panelWidth = ((RectTransform)m_overrideInstance.transform).rect.width;
+            float width = replaceBody ? Mathf.Max(m_overrideBodyWidth, panelWidth - 2.0f * body.anchoredPosition.x) : m_overrideBodyWidth;
+            body.sizeDelta = new Vector2(width, body.sizeDelta.y);
         }
 
+        WidenTitle(language != SettingsLanguage.Korean);
         ApplyPrefabText(m_overrideTitle, page.Title);
-        ApplyPrefabText(m_overrideBody, page.Body);
+        if (replaceBody && m_overrideBody.Label != null)
+        {
+            ApplyBodyWithKeyIcons(GameplayTextLocalization.Translate(page.Body));
+        }
+        else
+        {
+            ApplyPrefabText(m_overrideBody, page.Body);
+        }
+
         ApplyPrefabText(m_overrideHint, FindDescendant<Transform>(m_overrideInstance.transform, "HintKey") != null
             ? "를 길게 누르면 안내를 넘깁니다."
             : page.Hint);
+        AlignHint(language != SettingsLanguage.Korean);
+    }
+
+    /// <summary>프리팹에 배치된 키 이미지의 원래 자리를 기억합니다. 한국어로 돌아오면 이 자리를 씁니다.</summary>
+    private void CaptureKeyIcons()
+    {
+        m_overrideIcons.Clear();
+        if (m_overrideKeyIcons == null)
+        {
+            return;
+        }
+
+        foreach (Transform child in m_overrideKeyIcons)
+        {
+            if (child is RectTransform icon)
+            {
+                m_overrideIcons.Add((icon, icon.anchoredPosition, icon.gameObject.activeSelf));
+            }
+        }
+    }
+
+    private void CaptureTitleAndHint(Transform root)
+    {
+        RectTransform title = m_overrideTitle.Label != null ? m_overrideTitle.Label.rectTransform : null;
+        m_overrideTitleRect = title != null ? (title.anchoredPosition, title.sizeDelta) : default;
+        m_overrideHintPosition = m_overrideHint.Label != null ? m_overrideHint.Label.rectTransform.anchoredPosition : Vector2.zero;
+
+        // 안내 문구 앞의 F 키 이미지는 문구와 같은 부모 아래에 있습니다.
+        RawImage icon = m_overrideHint.Label != null && m_overrideHint.Label.transform.parent != root
+            ? m_overrideHint.Label.transform.parent.GetComponentInChildren<RawImage>(true)
+            : null;
+        m_overrideHintIcon = icon != null ? icon.rectTransform : null;
+        m_overrideHintIconPosition = m_overrideHintIcon != null ? m_overrideHintIcon.anchoredPosition : Vector2.zero;
+    }
+
+    /// <summary>번역한 제목 칸을 가운데 위치는 그대로 두고 넓힙니다. 한국어는 원래 칸을 씁니다.</summary>
+    private void WidenTitle(bool translated)
+    {
+        if (m_overrideTitle.Label == null)
+        {
+            return;
+        }
+
+        RectTransform title = m_overrideTitle.Label.rectTransform;
+        (Vector2 position, Vector2 size) = m_overrideTitleRect;
+        float extra = translated ? Mathf.Max(0.0f, TranslatedTitleWidth - size.x) : 0.0f;
+        title.sizeDelta = new Vector2(size.x + extra, size.y);
+        title.anchoredPosition = new Vector2(position.x - extra * (0.5f - title.pivot.x), position.y);
+    }
+
+    /// <summary>
+    /// 번역한 안내 문구를 [F 키] 문구 (게이지) 순서로 붙여 놓습니다. 한국어는 원래 자리를 씁니다.
+    /// </summary>
+    /// <remarks>가운데 정렬이라 짧은 번역문은 F 키와 게이지 양쪽에서 멀어집니다. 게이지 옆에 문구를, 그 앞에 F 키를 둡니다.</remarks>
+    private void AlignHint(bool translated)
+    {
+        if (m_overrideHint.Label == null || m_overrideHintIcon == null)
+        {
+            return;
+        }
+
+        RectTransform hint = m_overrideHint.Label.rectTransform;
+        hint.anchoredPosition = m_overrideHintPosition;
+        m_overrideHintIcon.anchoredPosition = m_overrideHintIconPosition;
+        RectTransform gauge = m_overrideGaugeFill != null ? m_overrideGaugeFill.rectTransform.parent as RectTransform : null;
+        if (!translated || gauge == null)
+        {
+            return;
+        }
+
+        m_overrideHint.Label.ForceMeshUpdate();
+        Transform space = hint.parent;
+        Bounds text = m_overrideHint.Label.textBounds;
+        float textRight = space.InverseTransformPoint(hint.TransformPoint(text.max)).x;
+        float gaugeLeft = space.InverseTransformPoint(gauge.TransformPoint(gauge.rect.min)).x;
+        hint.anchoredPosition += new Vector2(gaugeLeft - KeyIconGap - textRight, 0.0f);
+
+        float textLeft = space.InverseTransformPoint(hint.TransformPoint(text.min)).x;
+        float iconRight = space.InverseTransformPoint(m_overrideHintIcon.TransformPoint(m_overrideHintIcon.rect.max)).x;
+        m_overrideHintIcon.anchoredPosition += new Vector2(textLeft - KeyIconGap - iconRight, 0.0f);
+    }
+
+    private void RestoreKeyIcons()
+    {
+        if (m_overrideKeyIcons != null)
+        {
+            m_overrideKeyIcons.gameObject.SetActive(m_overrideIconsVisible);
+        }
+
+        foreach ((RectTransform icon, Vector2 position, bool active) in m_overrideIcons)
+        {
+            icon.anchoredPosition = position;
+            icon.gameObject.SetActive(active);
+        }
+    }
+
+    /// <summary>
+    /// 번역 본문을 표시하고, 본문의 <c>&lt;key=이름&gt;</c> 자리에 이 창의 키 이미지를 옮깁니다.
+    /// </summary>
+    /// <remarks>
+    /// 언어마다 키가 나오는 순서와 위치가 달라, 이미지 너비만큼 빈칸을 넣어 글자를 배치한 뒤 그 빈칸 위에 이미지를 놓습니다.
+    /// 이름은 KeyIcons 자식 이름 전체이거나 마지막 '_' 뒤쪽입니다. 이미지가 없으면 이름을 글자로 보여 줍니다.
+    /// </remarks>
+    private void ApplyBodyWithKeyIcons(string localized)
+    {
+        TMP_Text label = m_overrideBody.Label;
+        var used = new List<(RectTransform Icon, float CenterFromEnd)>();
+        string text = KeyIconTag.Replace(localized, match =>
+        {
+            string key = match.Groups[1].Value;
+            RectTransform icon = m_overrideIcons.Find(entry => entry.Icon.name == key || entry.Icon.name.EndsWith("_" + key)).Icon;
+            if (icon == null || used.Exists(entry => entry.Icon == icon))
+            {
+                return key;
+            }
+
+            // 옆 글자와 붙지 않게 띄어쓰기가 없는 쪽에만 여백을 둡니다(일본어 등).
+            int next = match.Index + match.Length;
+            float left = match.Index > 0 && char.IsWhiteSpace(localized[match.Index - 1]) ? 0.0f : KeyIconGap;
+            float right = next < localized.Length && char.IsWhiteSpace(localized[next]) ? 0.0f : KeyIconGap;
+            used.Add((icon, right + icon.rect.width * 0.5f));
+            string width = (left + icon.rect.width + right).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            return $"<link=\"key\"><mspace={width}px>\u00A0</mspace></link>";
+        });
+
+        GameplayTextLocalization.SetTranslated(label, m_overrideBody.Text, text);
+        label.ForceMeshUpdate();
+        foreach ((RectTransform icon, _, _) in m_overrideIcons)
+        {
+            icon.gameObject.SetActive(used.Exists(entry => entry.Icon == icon));
+        }
+
+        TMP_TextInfo info = label.textInfo;
+        for (int i = 0; i < used.Count && i < info.linkCount; i++)
+        {
+            TMP_CharacterInfo slot = info.characterInfo[info.linkInfo[i].linkTextfirstCharacterIndex];
+            float centerY = slot.baseLine + label.fontSize * KeyIconCenterRatio;
+            // mspace를 쓰면 origin은 칸의 시작이 아니라 가운데로 밀려 있어, 칸의 끝에서 거꾸로 잽니다.
+            Vector3 target = label.transform.TransformPoint(new Vector3(slot.xAdvance - used[i].CenterFromEnd, centerY));
+            RectTransform icon = used[i].Icon;
+            icon.position += target - icon.TransformPoint(icon.rect.center);
+        }
     }
 
     private static void ApplyPrefabText((TMP_Text Label, string Text) entry, string englishSource)
@@ -455,7 +629,7 @@ public class DefenseTutorialOverlay : MonoBehaviour
 
         if (m_templateTitle == null && m_titleText != null)
         {
-            m_templateTitle = m_titleText.text;
+            m_templateTitle = GameplayTextLocalization.GetOriginalText(m_titleText);
         }
 
         if (m_bodyText == null)
